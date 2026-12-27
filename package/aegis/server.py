@@ -443,8 +443,11 @@ def create_server(host: str = DEFAULT_HOST, port: int = DEFAULT_PORT) -> Threadi
     return server
 
 
-def run_daemon(host: str = DEFAULT_HOST, port: int = DEFAULT_PORT, watchdog_interval: int = 300) -> None:
-    from .service import is_daemon_running
+def run_daemon(host: str = DEFAULT_HOST, port: int = DEFAULT_PORT, watchdog_interval: int = 300, respect_bye_pause: bool = False) -> None:
+    from .service import is_daemon_paused_by_bye, is_daemon_running, set_daemon_paused_by_bye
+    if respect_bye_pause and is_daemon_paused_by_bye():
+        return
+    set_daemon_paused_by_bye(False)
     if is_daemon_running():
         # Daemon already running on target port, exit cleanly
         return
@@ -477,4 +480,5 @@ def run_daemon(host: str = DEFAULT_HOST, port: int = DEFAULT_PORT, watchdog_inte
 
 
 if __name__ == "__main__":
-    run_daemon()
+    keepalive_mode = "--keepalive" in sys.argv
+    run_daemon(respect_bye_pause=keepalive_mode)

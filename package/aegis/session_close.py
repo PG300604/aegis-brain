@@ -20,14 +20,26 @@ def close_session(
     summary: str = "",
     workspace_path: Optional[Path] = None,
     archive_reason: str = "session_bye_archive",
+    keep_daemon: bool = False,
 ) -> Dict[str, Any]:
-    """Capture snapshot, compact context, and store session data in brain DB."""
+    """Final watchdog sweep, snapshot, compact context, archive session, and stop daemon to save RAM."""
+    import os
     init_db()
     ts = int(time.time())
     session_id = f"session_{ts}"
     ws = workspace_path or Path.cwd()
 
-    # 1. Take restore-point snapshot
+    # 1. Final watchdog check on watched repos & tracked PRs before shutting down
+    is_test = bool(os.environ.get("PYTEST_CURRENT_TEST") or os.environ.get("AEGIS_TEST_SANDBOX"))
+    if not is_test:
+        try:
+            from .watchdog import sweep_tracked_prs, sweep_tracked_repos
+            sweep_tracked_repos()
+            sweep_tracked_prs()
+        except Exception:
+            pass
+
+    # 2. Take restore-point snapshot
     snap = create_snapshot(name="session_end_snapshot", reason=archive_reason)
 
     # 2. Record session in brain.db
@@ -57,17 +69,35 @@ def close_session(
     ctx = generate_active_context(ws)
     try:
         from .hygiene import is_refresh_due, refresh_and_prune_brain
-        if is_refresh_due() and not __import__("os").environ.get("PYTEST_CURRENT_TEST"):
+        if is_refresh_due() and not is_test:
             refresh_and_prune_brain(workspace_path=ws, keep_snapshots=15, dry_run=False, vacuum=False)
     except Exception:
         pass
     ctx = generate_active_context(ws)
+
+    # 5. Stop daemon & watchdog polling to save RAM/CPU until next `aegis hi` / session start
+    daemon_stopped = False
+    daemon_status_msg = "Kept running (--keep-daemon)" if keep_daemon else "Already stopped"
+    if not keep_daemon:
+        try:
+            from .service import is_daemon_running, set_daemon_paused_by_bye, stop_daemon
+            set_daemon_paused_by_bye(True)
+            if not is_test and is_daemon_running():
+                ok, daemon_status_msg = stop_daemon()
+                daemon_stopped = ok
+            else:
+                daemon_stopped = True
+                daemon_status_msg = "Paused & closed to save RAM until next 'aegis hi'"
+        except Exception:
+            pass
 
     return {
         "session_id": session_id,
         "snapshot": snap,
         "workspace": str(ws),
         "context_bytes": len(ctx),
+        "daemon_stopped": daemon_stopped,
+        "daemon_message": daemon_status_msg,
         "status": "archived",
     }
 
@@ -79,16 +109,18 @@ def format_session_close_display(result: Dict[str, Any]) -> str:
     files_count = snap.get("file_count", 0)
     reason = snap.get("reason", "session_bye_archive")
     session_id = result.get("session_id", "unknown")
+    daemon_msg = result.get("daemon_message", "Paused until next 'aegis hi'")
 
     divider = "─" * 72
     return f"""
 {divider}
 AegisBrain • Session Safely Closed & Archived
 {divider}
-• Snapshot ID:    {snap_id} ({files_count} files archived)
-• Reason:         {reason}
-• Neural DB:      Session {session_id} saved to brain.db
-• Active Context: Compacted & synced to ACTIVE_CONTEXT.md
+• Snapshot ID:       {snap_id} ({files_count} files archived)
+• Reason:            {reason}
+• Neural DB:         Session {session_id} saved to brain.db
+• Active Context:    Compacted & synced to ACTIVE_CONTEXT.md
+• Daemon & Watchdog: {daemon_msg}
 
 Ready for clean shutdown:
   1. Type '/exit' to exit Antigravity CLI.

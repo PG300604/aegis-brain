@@ -50,7 +50,8 @@ class OfflineBriefingEngine:
 
         # Zero-prompt auto-resurrect of background AegisBrain daemon & Telegram listener
         try:
-            from .service import is_daemon_running, start_daemon
+            from .service import is_daemon_running, set_daemon_paused_by_bye, start_daemon
+            set_daemon_paused_by_bye(False)
             if not is_daemon_running():
                 start_daemon()
         except Exception:

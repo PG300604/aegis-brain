@@ -382,9 +382,10 @@ def main() -> None:
     brief_parser.add_argument("--name", "-n", default=None, help="User name to greet (defaults to current system user)")
 
     # bye / session-end (Graceful Session Close, Snapshot & Context Compaction)
-    bye_parser = subparsers.add_parser("bye", aliases=["close-session", "session-end"], help="Create session snapshot, compress context, and persist to brain DB")
+    bye_parser = subparsers.add_parser("bye", aliases=["close-session", "session-end"], help="Sweep repos, create snapshot, compact context, and stop daemon to save RAM")
     bye_parser.add_argument("--summary", "-s", default="", help="Summary of work completed in session")
     bye_parser.add_argument("--agent", "-a", default="antigravity", help="Agent name (default: antigravity)")
+    bye_parser.add_argument("--keep-daemon", action="store_true", help="Keep background daemon running after session close")
 
     # optimize (Proactive Arsenal Skill & Web Research Recommendations)
     opt_parser = subparsers.add_parser("optimize", help="Proactively recommend highest-scoring Arsenal skills and web research vectors")
@@ -1429,7 +1430,11 @@ def main() -> None:
 
     elif args.command in ["bye", "close-session", "session-end"]:
         from .session_close import close_session, format_session_close_display
-        res = close_session(agent_name=args.agent, summary=args.summary)
+        res = close_session(
+            agent_name=args.agent,
+            summary=args.summary,
+            keep_daemon=getattr(args, "keep_daemon", False),
+        )
         print(format_session_close_display(res))
 
     elif args.command == "optimize":

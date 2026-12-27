@@ -15,9 +15,28 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 from typing import Optional, Tuple
-from .config import DEFAULT_PORT
+from .config import DEFAULT_PORT, get_aegis_dir
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+
+
+def _get_bye_pause_flag() -> Path:
+    return get_aegis_dir() / "paused_by_bye.flag"
+
+
+def is_daemon_paused_by_bye() -> bool:
+    return _get_bye_pause_flag().exists()
+
+
+def set_daemon_paused_by_bye(paused: bool) -> None:
+    flag = _get_bye_pause_flag()
+    if paused:
+        flag.write_text("paused_by_bye\n", encoding="utf-8")
+    elif flag.exists():
+        try:
+            flag.unlink()
+        except Exception:
+            pass
 
 
 def is_daemon_running(port: int = DEFAULT_PORT) -> bool:
@@ -86,7 +105,7 @@ def _enable_windows() -> Tuple[bool, str]:
     # VBScript executes completely headlessly (0 = invisible window, False = don't wait, On Error Resume Next suppresses dialogs)
     vbs_content = f'''On Error Resume Next
 Set WshShell = CreateObject("WScript.Shell")
-WshShell.Run "cmd /c set PYTHONIOENCODING=utf-8&&set PYTHONPATH={repo_dir}&&cd /d ""{repo_dir}""&&""{actual_runner}"" -m aegis.server >> ""{log_path}"" 2>&1", 0, False
+WshShell.Run "cmd /c set PYTHONIOENCODING=utf-8&&set PYTHONPATH={repo_dir}&&cd /d ""{repo_dir}""&&""{actual_runner}"" -m aegis.server --keepalive >> ""{log_path}"" 2>&1", 0, False
 '''
     vbs_path.write_text(vbs_content, encoding="utf-8")
 
@@ -276,6 +295,7 @@ def disable_autostart() -> Tuple[bool, str]:
 
 def start_daemon(port: int = DEFAULT_PORT) -> Tuple[bool, str]:
     """Start daemon in background detached from current process."""
+    set_daemon_paused_by_bye(False)
     if is_daemon_running(port):
         return True, f"AegisBrain daemon is already running on port {port}."
 

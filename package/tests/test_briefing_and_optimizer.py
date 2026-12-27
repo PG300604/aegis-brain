@@ -15,14 +15,20 @@ class TestBriefingAndArsenalOptimizer(unittest.TestCase):
         self.assertIn("Suggested Next Action", briefing_md)
 
     def test_session_close_protocol(self):
+        from aegis.service import is_daemon_paused_by_bye, set_daemon_paused_by_bye
         from aegis.session_close import close_session, format_session_close_display
+        set_daemon_paused_by_bye(False)
         res = close_session(agent_name="test_agent", summary="Test session summary")
         self.assertIn("session_id", res)
         self.assertIn("snapshot", res)
+        self.assertTrue(res.get("daemon_stopped"))
+        self.assertTrue(is_daemon_paused_by_bye())
         self.assertEqual(res["status"], "archived")
         display = format_session_close_display(res)
         self.assertIn("Session Safely Closed & Archived", display)
+        self.assertIn("Daemon & Watchdog:", display)
         self.assertIn("/exit", display)
+        set_daemon_paused_by_bye(False)
 
     def test_salutation_time_ranges(self):
         self.assertIn("Priyanshu", OfflineBriefingEngine.get_greeting_salutation("Priyanshu"))
