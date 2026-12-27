@@ -37,11 +37,32 @@ jobs:
         run: |
           python -m build package
 
+      - name: Extract Release Notes from CHANGELOG.md
+        shell: python {0}
+        env:
+          TAG: ${{ github.event.inputs.tag_name || github.ref_name }}
+        run: |
+          import os, re, subprocess
+          from pathlib import Path
+
+          tag = os.environ.get("TAG", "").lstrip("v")
+          changelog = Path("CHANGELOG.md")
+          notes = ""
+          if changelog.exists():
+              text = changelog.read_text(encoding="utf-8")
+              m = re.search(rf"^## \[{re.escape(tag)}\].*?\n(.*?)(?=\n## \[|\Z)", text, re.S | re.M)
+              if m:
+                  notes = m.group(1).strip()
+          if not notes:
+              notes = subprocess.check_output(["git", "log", "-n", "10", "--pretty=format:- %s (%h)"], text=True)
+          Path("release_notes.md").write_text(notes + "\n", encoding="utf-8")
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event.inputs.tag_name || github.ref_name }}
           name: AegisBrain ${{ github.event.inputs.tag_name || github.ref_name }}
+          body_path: release_notes.md
           files: |
             package/dist/*.whl
             package/dist/*.tar.gz
