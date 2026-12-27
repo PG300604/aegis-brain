@@ -114,7 +114,7 @@ def format_diagnostic_markdown() -> str:
 
 def get_github_issue_url(title: str = "Bug / Feedback Report", error_desc: str = "") -> str:
     """Generate a 1-click GitHub Issue draft URL with pre-filled markdown diagnostics."""
-    base_url = "https://github.com/PriyanshuLathi/aegis-brain/issues/new"
+    base_url = "https://github.com/PG300604/aegis-brain/issues/new"
     report_md = format_diagnostic_markdown()
     
     body = (

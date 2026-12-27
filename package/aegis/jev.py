@@ -19,7 +19,7 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 
 
 class ModelTier(str, Enum):
-    TIER_1 = "TIER_1"  # Frontier Manager (Claude / Gemini 3.8 Flash High)
+    TIER_1 = "TIER_1"  # Frontier Manager (Gemini Hydrogen/Helium, Claude, Codex)
     TIER_2 = "TIER_2"  # Domain Boss / Coaching Subagent
     TIER_3 = "TIER_3"  # Execution Worker (Hermes / Ollama / OpenCode)
 
@@ -120,7 +120,7 @@ class JevDecisionEngine:
     ]
 
     TIER_1_PATTERNS = [
-        r"(?i)\b(architecture\s+invariants?|strategic|system\s+design|threat\s+model|yc\s+critique|confidential|patent|licensing)\b",
+        r"(?i)\b(architecture\s+invariants?|strategic|system\s+design|threat\s+model|yc\s+critique|confidential|patent|licensing|hydrogen|helium)\b",
     ]
 
     TIER_2_PATTERNS = [

@@ -6,16 +6,24 @@ This guide details the universal installation procedures, shell hook integration
 
 ## 1. Universal Installation
 
-### 1.1 Direct PyPI Installation
+### 1.1 One-Line & Direct GitHub Installation
 
-Install AegisBrain into your global or isolated Python 3.10+ environment using `pip` or `uv`:
+Install AegisBrain using the one-line bootstrapper, `uv`, or `pip`:
+
+```powershell
+# Windows (PowerShell)
+irm https://raw.githubusercontent.com/PG300604/aegis-brain/main/install.ps1 | iex
+```
 
 ```bash
-# Using standard pip
-pip install aegis-brain
+# macOS / Linux / WSL
+curl -sSL https://raw.githubusercontent.com/PG300604/aegis-brain/main/install.sh | bash
 
 # Using uv (sub-second install)
-uv pip install aegis-brain
+uv tool install "git+https://github.com/PG300604/aegis-brain.git#subdirectory=package"
+
+# Using pip
+pip install "git+https://github.com/PG300604/aegis-brain.git#subdirectory=package"
 ```
 
 ### 1.2 From Source (Editable Developer Mode)

@@ -263,11 +263,28 @@ Comprehensive reference documentation is organized in [`docs/wiki/`](docs/wiki/0
 ## Quickstart
 
 ### 1. Installation
-Install AegisBrain via `pip` or `uv`:
-```bash
-pip install aegis-brain
+Run the 1-line installer (sets up Python package, global `aegis` CLI, daemon, and agent hooks):
+
+```powershell
+# Windows (PowerShell)
+irm https://raw.githubusercontent.com/PG300604/aegis-brain/main/install.ps1 | iex
 ```
-*(Or install in editable mode: `git clone https://github.com/PG300604/aegis-brain.git && cd aegis-brain/package && pip install -e .`)*
+```bash
+# macOS / Linux / WSL
+curl -sSL https://raw.githubusercontent.com/PG300604/aegis-brain/main/install.sh | bash
+```
+
+Or install directly via `uv` / `pip` / editable git clone:
+```bash
+uv tool install "git+https://github.com/PG300604/aegis-brain.git#subdirectory=package"
+# or: pip install "git+https://github.com/PG300604/aegis-brain.git#subdirectory=package"
+# or editable: git clone https://github.com/PG300604/aegis-brain.git && cd aegis-brain && python package/install.py
+```
+
+Update anytime directly from GitHub while keeping your local `brain.db`:
+```bash
+aegis update
+```
 
 ### 2. Activate Shell Hook
 Add the context bootstrap hook to your shell:

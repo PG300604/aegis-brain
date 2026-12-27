@@ -79,7 +79,7 @@ The daemon is initiated using:
 ```bash
 aegis start
 ```
-Under the hood, `aegis.service` spawns `python -m aegis.server` as a detached daemon process. The process writes its PID to `~/.aegis-brain/daemon.pid`. When `aegis stop` is issued, a standard termination signal (`SIGTERM` on POSIX, `taskkill /F /PID` on Windows) is executed, followed by socket cleanup.
+Under the hood, `aegis.service` spawns `python -m aegis.server` (or `pythonw.exe` on Windows) as a detached background daemon on `127.0.0.1:8765`, backed by a startup runner and the `AegisBrainDaemonKeepAlive` 5-minute Scheduled Task. When `aegis stop` is issued, it sends a graceful `POST http://127.0.0.1:8765/shutdown` request for clean watchdog & SQLite teardown.
 
 ---
 

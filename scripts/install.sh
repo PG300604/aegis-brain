@@ -71,7 +71,7 @@ echo -e "\033[1;33m ██╔══██║██╔══╝  ██║   █�
 echo -e "\033[1;31m ██║  ██║███████╗╚██████╔╝██║███████║    ██████╔╝██║  ██║██║  ██║██║██║ ╚████║\033[0m"
 echo -e "\033[1;31m ╚═╝  ╚═╝╚══════╝ ╚═════╝ ╚═╝╚══════╝    ╚═════╝ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝╚═╝  ╚═══╝\033[0m"
 echo -e "\033[0;90m         [ 24/7 AUTONOMOUS NEURAL MEMORY & 3-TIER AGENT ORCHESTRATOR ]\033[0m"
-echo -e "\033[0;90m                               Version 2.4.0 (GPLv3)\033[0m"
+echo -e "\033[0;90m                               Version 2.6.0 (GPLv3)\033[0m"
 echo ""
 
 # STEP 1: License & Terms of Service
@@ -456,7 +456,8 @@ echo -e "\033[1;32m╠═══════════════════�
 echo -e "\033[1;37m║  • Execution Strategy:   DUAL NLP AUTO-TRIAGE (Arbitrage + Fast Active)║\033[0m"
 echo -e "\033[1;37m║  • Neural Memory Bus:    Active (brain.db WAL mode, <25ms FTS5 index)  ║\033[0m"
 echo -e "\033[1;37m║  • Background Daemon:    Online 24/7 (http://127.0.0.1:8765/status)    ║\033[0m"
-echo -e "\033[1;37m║  • Telegram Bridge:      @HHAACLIBot (Voice Notes & Terminal Control)  ║\033[0m"
+echo -e "\033[1;37m║  • Remote Setup:         Run 'aegis remote setup' for Telegram        ║\033[0m"
+echo -e "\033[1;37m║  • Direct Updates:       Run 'aegis update' to sync from GitHub       ║\033[0m"
 echo -e "\033[1;37m║  • Restore Point ID:     ${SNAPSHOT_ID}                  ║\033[0m"
 echo -e "\033[1;37m║  • License:              GNU GPLv3 (Free & Open Source)                ║\033[0m"
 echo -e "\033[1;32m╠════════════════════════════════════════════════════════════════════════╣\033[0m"

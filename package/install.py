@@ -40,45 +40,42 @@ ASCII_LOGO = f"""
 {RED} ██║  ██║███████╗╚██████╔╝██║███████║    ██████╔╝██║  ██║██║  ██║██║██║ ╚████║{RESET}
 {RED} ╚═╝  ╚═╝╚══════╝ ╚═════╝ ╚═╝╚══════╝    ╚═════╝ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝╚═╝  ╚═══╝{RESET}
 {DARKGRAY}         [ 24/7 AUTONOMOUS NEURAL MEMORY & 3-TIER AGENT ORCHESTRATOR ]{RESET}
-{DARKGRAY}                               Version 2.5.0 (GPLv3){RESET}
+{DARKGRAY}                               Version 2.6.0 (GPLv3){RESET}
 """
 
 ANTIGRAVITY_DIRECTIVE = """
-- **AegisBrain Autonomous Engineering & Memory Protocol**:
-  Whenever operating within an AegisBrain-managed workspace:
-  1. **Restore Point Safety Reflex**:
-     - Before mutating major configurations, rules, or system files, verify or create a restore point: `aegis snapshot create --reason "pre-change"`. Rollback anytime with `aegis restore`.
-  2. **Sub-Second Memory & Context Bootstrapping**:
-     - Use `aegis recall` (or `aegis recall "<topic>"`) for instant FTS5 memories. Never crawl raw multi-megabyte session logs. Run `aegis bootstrap` for active context (<= 400 tokens).
-  3. **Autonomous Ingestion & Deep Research**:
-     - Check skills. If missing domain capabilities, run `aegis research "<query>"` or discover skills via `aegis scout`. Use `aegis browse "<url>"` for lightweight, ad-free, token-efficient extraction (< 1,500 tokens).
-  4. **Interactive Alignment & Concept Education (Grill-Me)**:
-     - If the task is underspecified or exploring new frameworks, invoke `aegis align "<task>"`. Provide Archify architectural blueprints and curated video links. Run Matt Pocock's 3-question diagnostic interview to lock deliverables and boundaries before coding.
-  5. **Dynamic Dual-Mode Triage Protocol**:
-     - Dual NLP Auto-Triage is active by default. Every incoming command is analyzed in real-time:
-       - **Fast Mode (Direct Frontier)**: Triggered automatically when user asks for "quick", "fast", "urgent", "directly", or micro-edits (<= 15 lines of diff). Direct execution with zero delegation latency.
-       - **Arbitrage Mode (Default)**: Normal and substantial tasks (>15 lines) are triaged to Tier 2 Subagents (`invoke_subagent`), which delegate code writing to Tier 3 Local Workers (`hermes`, `ollama`, `opencode`) via `run_command` to save 85-92% frontier tokens.
-  6. **4-Stage Post-Processing & Quality Gates Pipeline**:
-     - All candidate code must pass:
-       1) `turnitout` / `unslop` (remove AI conversational watermarks and slop).
-       2) `Red-Team & Cloudflare security audit` (block shell=True, injections, traversals).
-       3) `GitGuardian Secret Scanner` (block API keys, private keys, database credentials).
-       4) `Dual-Environment Verification` (isolated sandbox test first -> local test second -> git push third).
-  7. **AST Graph Token Optimization**:
-     - Use `aegis graph --query <symbol>` for sub-millisecond symbol and dependency retrieval. Fallback to conventional grep only if AST indexing fails.
-  8. **Feedback & Benchmarking**:
-     - Record tool performance and fallbacks. Review dashboard via `aegis dashboard` or submit feedback via `aegis feedback "<critique>"`.
+<!-- AEGIS_BRAIN_MINDSET_START -->
+# AegisBrain & Antigravity CLI Operating Directives (Gemini Hydrogen/Helium Optimized)
+
+## 1. Native Antigravity Step + Subagent + Worker CLI Orchestration (ALWAYS FIRST)
+1. **Break Work into Steps (`update_steps`)**: For any non-trivial task, call `update_steps` first to lay out a clear step checklist and keep statuses updated.
+2. **Main Agent Plans & Verifies**: As Tier 1 Boss (Gemini Hydrogen / Helium / Claude / Codex), handle architectural planning, clarify genuine design forks cleanly (`(Recommended)` option first), and run final verification.
+3. **Delegate to Parallel Subagents (`invoke_subagent`)**: Dispatch independent steps, modules, research, and test suites concurrently to subagents.
+4. **Subagents Execute Substantial Work via Worker CLIs (Token-Visible Offloading)**:
+   - For tasks `> 15` lines (new features, modules, boilerplate, batch tests), subagents invoke Tier 3 Worker CLIs via `run_command`:
+     - `hermes chat -q "<prompt>" -Q --source tool` (or `opencode run --archived --auto "<prompt>"` / `ollama run qwen2.5-coder:7b`)
+   - Trivial surgical fixes (`<= 15` lines) run inline without CLI spawn overhead.
+
+## 2. Karpathy Simplicity & 4-Gate Quality Verification
+- Touch only relevant lines; zero speculative abstractions; standard library first.
+- Verify output against Unslop, Security (`shell=True`/XSS/SSRF/CSRF), Secrets, and `aegis pipeline "<target>"` / tests before reporting done.
+
+## 3. AegisBrain Memory & Lifecycle Hooks (Lightweight — Zero Turn Bloat)
+- **Greeting (`hi` / `hello`)**: Run `aegis briefing`; if `[UPDATE AVAILABLE]` appears, ask the user if they want to run `aegis update`.
+- **Recall & Graph**: Use `aegis recall "<topic>"`, `aegis mistakes recall "<topic>"`, `aegis bootstrap` (<=400 tokens), and `aegis graph --query <symbol>` before dumping large files.
+- **Compaction Grounding**: After `<CONTEXT_SUMMARY>`, the user's latest prompt overrides stale task lists.
+- **Safety & Exit**: Run `aegis snapshot create` before major config edits; run `aegis bye --summary "<summary>"` on session close.
+<!-- AEGIS_BRAIN_MINDSET_END -->
 """
 
 CLAUDE_DIRECTIVE = """
-## AegisBrain Autonomous Engineering & Memory Protocol
-1. **Restore Point Safety**: Create snapshots before system changes (`aegis snapshot create`). Rollback anytime (`aegis restore`).
-2. **Sub-Second Memory Reflex**: Run `aegis recall "<topic>"` to query SQLite FTS5 records. Run `aegis bootstrap` for active workspace context. Never crawl raw JSONL logs.
-3. **Autonomous Research & Lightweight Browser**: Use `aegis research "<topic>"` and `aegis browse "<url>"` for clean, token-efficient web research.
-4. **Concept Awareness & Grill-Me**: Run `aegis align "<task>"` for Archify blueprints and Matt Pocock diagnostic questions.
-5. **Quality Gates Pipeline**: Verify output passes `aegis pipeline "<file>"` (Unslop, Security Audit, GitGuardian Secret Scanning, Sandbox test).
-6. **AST Graph Traversal**: Query `aegis graph --query <symbol>` for code relationships without file dumping.
-7. **Transparent Updates**: Maintain step-by-step progress transparency for user steering.
+<!-- AEGIS_BRAIN_MINDSET_START -->
+## AegisBrain Operating Protocol
+1. **Restore Point Safety**: Run `aegis snapshot create` before major system/config changes; rollback anytime via `aegis restore`.
+2. **Memory & GitHub Updates**: Run `aegis recall "<topic>"` and `aegis bootstrap` (<=400 tokens). If `[UPDATE AVAILABLE]` appears, ask the user before running `aegis update`.
+3. **Subagent + Hermes / OpenCode Delegation**: Break work into clear steps, delegate parallel tasks to subagents, and offload substantial generation (>15 lines) to `hermes chat -q "<prompt>" -Q --source tool` or `opencode run --archived --auto "<prompt>"`.
+4. **Quality Gates & AST Graph**: Verify with `aegis pipeline "<file>"` and query symbols via `aegis graph --query <symbol>`.
+<!-- AEGIS_BRAIN_MINDSET_END -->
 """
 
 
@@ -164,17 +161,22 @@ def install(force: bool = False, mode: str | None = None, workspace: str | None 
     print_box_header("STEP 3 of 6: Target AI Coding Assistants & Mindset Hooks", MAGENTA)
     home_dir = Path.home()
     ag_cfg = home_dir / ".gemini" / "config" / "GEMINI.md"
+    gemini_cli_cfg = home_dir / ".gemini" / "GEMINI.md"
     claude_cfg = home_dir / ".claude" / "CLAUDE.md"
+    opencode_cfg = home_dir / ".config" / "opencode" / "AGENTS.md"
+    hermes_cfg = Path(os.environ.get("LOCALAPPDATA") or (home_dir / "AppData" / "Local")) / "hermes" / "skills"
     codex_cfg = home_dir / ".codex" / "instructions.md"
     aider_cfg = home_dir / ".aider.conf.yml"
 
     agent_lines = [
-        "AegisBrain injects sub-second FTS5 memory and 3-tier mindset hooks into:",
+        "AegisBrain injects sub-second FTS5 memory and Fast-Path/Orchestrated hooks into:",
         f" • Google Antigravity CLI:   {'[DETECTED]' if ag_cfg.exists() else '[AVAILABLE]'} ~/.gemini/config/GEMINI.md",
-        f" • Anthropic Claude Code:   {'[DETECTED]' if claude_cfg.exists() else '[AVAILABLE]'} ~/.claude/CLAUDE.md",
-        f" • OpenAI Codex CLI:        {'[DETECTED]' if codex_cfg.exists() else '[AVAILABLE]'} ~/.codex/instructions.md",
-        f" • Aider CLI:               {'[DETECTED]' if aider_cfg.exists() else '[AVAILABLE]'} ~/.aider.conf.yml",
-        " • Active Workspace:         CLAUDE.md and AGENTS.md (in repository root)",
+        f" • Google Gemini CLI:        {'[DETECTED]' if gemini_cli_cfg.exists() else '[AVAILABLE]'} ~/.gemini/GEMINI.md",
+        f" • Anthropic Claude Code:    {'[DETECTED]' if claude_cfg.exists() else '[AVAILABLE]'} ~/.claude/CLAUDE.md",
+        f" • OpenCode CLI:             {'[DETECTED]' if opencode_cfg.parent.exists() or shutil.which('opencode') else '[AVAILABLE]'} ~/.config/opencode/",
+        f" • Hermes Agent CLI:         {'[DETECTED]' if hermes_cfg.exists() or shutil.which('hermes') else '[AVAILABLE]'} %LOCALAPPDATA%/hermes/skills",
+        f" • OpenAI Codex CLI:         {'[DETECTED]' if codex_cfg.exists() or shutil.which('codex') else '[AVAILABLE]'} ~/.codex/instructions.md",
+        f" • Cursor / Windsurf / Aider:{' [DETECTED]' if aider_cfg.exists() else ''} global rule & convention files",
     ]
     print_panel(agent_lines, MAGENTA, "")
 
@@ -216,7 +218,7 @@ def install(force: bool = False, mode: str | None = None, workspace: str | None 
     print_panel(dual_lines, YELLOW, "")
 
     enable_daemon = ask_user("Enable 24/7 background autostart daemon (Port 8765) on system boot?", default="Y", force=force)
-    enable_telegram = ask_user("Enable Telegram Bot remote control listener (@HHAACLIBot) for voice notes?", default="Y", force=force)
+    enable_telegram = ask_user("Configure optional Telegram Bot remote control via `aegis remote setup` later?", default="N", force=force)
 
     # STEP 6: Restore Point Creation & Installation Execution
     print_box_header("STEP 6 of 6: Installation Execution & Restore Point Reflex", CYAN)
@@ -279,52 +281,29 @@ exec python3 -m aegis.cli "$@"
         sh_path.chmod(0o755)
         print(f"       {GREEN}[OK]{RESET} Created POSIX shim: {sh_path}")
 
-    # 5. Distribute Companion Skills
-    print(f" {CYAN}[5/7]{RESET} Distributing companion skills across agent platforms...")
-    skill_text = SKILL_SOURCE.read_text(encoding="utf-8") if SKILL_SOURCE.exists() else ""
+    # 5 & 6. Cross-CLI Synchronization & Auto-Updated Skills Distribution
+    print(f" {CYAN}[5/7]{RESET} Synchronizing bundled & GitHub skills across detected CLIs...")
+    try:
+        from aegis.skill_sync import sync_skills_from_github
+        sk_res = sync_skills_from_github(force=False, home_dir=home_dir)
+        print(f"       {GREEN}[OK]{RESET} {sk_res.get('summary', 'Skills synchronized')} ({sk_res.get('distributed_count', 0)} targets)")
+    except Exception as exc:
+        print(f"       {YELLOW}[WARN]{RESET} GitHub skill sync deferred: {exc}")
 
-    agent_skill_targets = [
-        ("Google Antigravity", home_dir / ".gemini" / "config" / "skills" / "aegis"),
-        ("Anthropic Claude Code", home_dir / ".claude" / "skills" / "aegis"),
-        ("OpenAI Codex CLI", home_dir / ".codex" / "skills" / "aegis"),
-    ]
-
-    for agent_name, target_dir in agent_skill_targets:
-        try:
-            target_dir.mkdir(parents=True, exist_ok=True)
-            (target_dir / "SKILL.md").write_text(skill_text, encoding="utf-8")
-            print(f"       {GREEN}[OK]{RESET} Installed skill for {agent_name} -> {target_dir}")
-        except Exception as exc:
-            print(f"       {YELLOW}[SKIP]{RESET} {agent_name}: {exc}")
-
-    # 6. Inject Autonomous Directives
-    print(f" {CYAN}[6/7]{RESET} Injecting autonomous engineering directives & memory hooks...")
-    if configure_agents:
-        # Antigravity GEMINI.md
-        antigravity_md = home_dir / ".gemini" / "config" / "GEMINI.md"
-        if antigravity_md.exists():
-            try:
-                content = antigravity_md.read_text(encoding="utf-8")
-                if "AegisBrain Autonomous Engineering & Memory Protocol" not in content:
-                    antigravity_md.write_text(content + "\n" + ANTIGRAVITY_DIRECTIVE, encoding="utf-8")
-                    print(f"       {GREEN}[OK]{RESET} Injected protocol into Antigravity GEMINI.md")
-                else:
-                    print(f"       {GREEN}[OK]{RESET} Antigravity GEMINI.md already configured")
-            except Exception as exc:
-                print(f"       {YELLOW}[SKIP]{RESET} Antigravity GEMINI.md: {exc}")
-
-        # Claude Code CLAUDE.md
-        claude_md = home_dir / ".claude" / "CLAUDE.md"
-        if claude_md.exists():
-            try:
-                content = claude_md.read_text(encoding="utf-8")
-                if "AegisBrain Instant Recall" not in content and "AegisBrain Autonomous Engineering" not in content:
-                    claude_md.write_text(content + "\n" + CLAUDE_DIRECTIVE, encoding="utf-8")
-                    print(f"       {GREEN}[OK]{RESET} Injected protocol into Claude Code CLAUDE.md")
-                else:
-                    print(f"       {GREEN}[OK]{RESET} Claude Code CLAUDE.md already configured")
-            except Exception as exc:
-                print(f"       {YELLOW}[SKIP]{RESET} Claude CLAUDE.md: {exc}")
+    print(f" {CYAN}[6/7]{RESET} Injecting Fast-Path / Orchestrated directives across CLIs...")
+    try:
+        from aegis.cli_sync import sync_all_cli_agents
+        cli_res = sync_all_cli_agents(
+            home_dir=home_dir,
+            skills_root=REPO_ROOT / "skills",
+            configure_directives=bool(configure_agents),
+            create_missing_configs=True,
+        )
+        print(f"       {GREEN}[OK]{RESET} Detected CLIs: {', '.join(cli_res.get('detected', [])) or 'default'}")
+        for d_path in cli_res.get("synced_directives", [])[:8]:
+            print(f"       {GREEN}[OK]{RESET} Synced directive -> {d_path}")
+    except Exception as exc:
+        print(f"       {YELLOW}[WARN]{RESET} Cross-CLI sync failed: {exc}")
 
     # 7. Shell Hooks
     print(f" {CYAN}[7/7]{RESET} Configuring shell hook integration...")
@@ -337,7 +316,8 @@ exec python3 -m aegis.cli "$@"
     print(f"{WHITE}║  • Execution Strategy:   {BOLD}DUAL NLP AUTO-TRIAGE (Arbitrage + Fast Active){RESET}{WHITE}║{RESET}")
     print(f"{WHITE}║  • Neural Memory Bus:    Active (brain.db WAL mode, <25ms FTS5 index)  ║{RESET}")
     print(f"{WHITE}║  • Background Daemon:    Online 24/7 (http://127.0.0.1:8765/status)    ║{RESET}")
-    print(f"{WHITE}║  • Telegram Bridge:      @HHAACLIBot (Voice Notes & Terminal Control)  ║{RESET}")
+    print(f"{WHITE}║  • Remote Setup:         Run `aegis remote setup` to link your own bot ║{RESET}")
+    print(f"{WHITE}║  • Direct Updates:       Run `aegis update` anytime to sync GitHub     ║{RESET}")
     print(f"{WHITE}║  • License:              GNU GPLv3 (Free & Open Source)                ║{RESET}")
     print(f"{GREEN}{BOLD}╠════════════════════════════════════════════════════════════════════════╣{RESET}")
     print(f"{YELLOW}║  Quickstart Commands:                                                  ║{RESET}")

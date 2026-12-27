@@ -11,6 +11,7 @@ from typing import Any, Dict, List, Optional
 from .config import DEFAULT_OPEN_SOURCE_ROOT, get_current_mode
 from .db import (
     add_alert,
+    get_active_alerts,
     get_tracked_prs,
     get_tracked_repos,
     track_pr,
@@ -378,6 +379,43 @@ class WatchdogRunner:
                 from .remote import is_terminal_busy, drain_execution_queue, get_execution_queue_count
                 if not is_terminal_busy() and get_execution_queue_count() > 0:
                     drain_execution_queue()
+            except Exception:
+                pass
+
+            # Periodically auto-sync skills & check for AegisBrain GitHub updates
+            try:
+                from .skill_sync import sync_skills_from_github
+                if not os.environ.get("PYTEST_CURRENT_TEST") and not os.environ.get("AEGIS_TEST_SANDBOX"):
+                    sync_skills_from_github(force=False, timeout=3.0)
+            except Exception:
+                pass
+
+            try:
+                from .updater import apply_update, check_for_updates, is_auto_update_enabled
+                upd = check_for_updates(force=False, timeout=2.0)
+                if upd.get("update_available"):
+                    latest_v = upd["latest_version"]
+                    if (
+                        is_auto_update_enabled()
+                        and not os.environ.get("PYTEST_CURRENT_TEST")
+                        and not os.environ.get("AEGIS_TEST_SANDBOX")
+                    ):
+                        ok_upd, upd_msg = apply_update(cleanup_legacy_seed=True)
+                        if ok_upd:
+                            notify_remote_alert(
+                                "AEGIS_UPDATED",
+                                f"Auto-updated AegisBrain to v{latest_v} from GitHub: {upd_msg[:180]}",
+                            )
+                    else:
+                        existing_alerts = [
+                            a for a in get_active_alerts()
+                            if a.get("category") == "AEGIS_UPDATE" and f"v{latest_v}" in (a.get("message") or "")
+                        ]
+                        if not existing_alerts:
+                            notify_remote_alert(
+                                "AEGIS_UPDATE",
+                                f"AegisBrain v{latest_v} is available on GitHub (installed: v{upd['current_version']}). Run `aegis update` to upgrade.",
+                            )
             except Exception:
                 pass
 

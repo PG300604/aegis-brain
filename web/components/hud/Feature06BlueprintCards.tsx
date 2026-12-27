@@ -459,8 +459,8 @@ VERDICT: Q.E.D. ENFORCED // ZERO REGRESSIONS // SEALED FOR DISPATCH`,
     },
     codeTitle: "quickstart_ignition.sh // 3-STEP DEPLOYMENT",
     codeLang: "SHELL / IGNITION",
-    codeContent: `# 1. Fetch static binary & verify Ed25519 sovereign signature
-$ curl -fsSL https://aegisbrain.dev/install.sh | sh -s -- --verify-sig
+    codeContent: `# 1. Bootstrap & install AegisBrain from GitHub
+$ curl -sSL https://raw.githubusercontent.com/PG300604/aegis-brain/main/install.sh | bash
 
 # 2. Initialize SQLite FTS5 bus & lock Win32/POSIX keepalive daemon
 $ aegis init --blueprint-rev 06.4 --mmap-mb 256 --strict
@@ -1226,7 +1226,7 @@ export function Feature06BlueprintCards({
                                 type="button"
                                 onClick={() => {
                                   if (typeof navigator !== "undefined" && navigator.clipboard) {
-                                    navigator.clipboard.writeText("curl -fsSL https://aegisbrain.dev/install.sh | sh");
+                                    navigator.clipboard.writeText("curl -sSL https://raw.githubusercontent.com/PG300604/aegis-brain/main/install.sh | bash");
                                     setCopiedCommand(true);
                                     setTimeout(() => setCopiedCommand(false), 2000);
                                   }
@@ -1237,7 +1237,7 @@ export function Feature06BlueprintCards({
                               </button>
                             </div>
                             <code className="block bg-black p-2.5 border border-zinc-800 font-mono text-xs sm:text-sm text-[#FAF8F5] overflow-x-auto">
-                              $ curl -fsSL https://aegisbrain.dev/install.sh | sh
+                              $ curl -sSL https://raw.githubusercontent.com/PG300604/aegis-brain/main/install.sh | bash
                             </code>
                           </div>
 

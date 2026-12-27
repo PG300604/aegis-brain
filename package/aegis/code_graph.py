@@ -47,7 +47,7 @@ class CodebaseGraph:
     """In-memory and SQLite-backed AST dependency graph."""
 
     def __init__(self, workspace_path: Optional[Path] = None):
-        self.workspace_path = workspace_path or Path.cwd()
+        self.workspace_path = Path(workspace_path) if workspace_path else Path.cwd()
         self.nodes: Dict[str, Dict[str, Any]] = {}
         self.adj_out: Dict[str, List[Tuple[str, str]]] = defaultdict(list)
         self.adj_in: Dict[str, List[Tuple[str, str]]] = defaultdict(list)
@@ -75,7 +75,8 @@ class CodebaseGraph:
 
         IGNORE_DIRS = {
             ".git", "__pycache__", "node_modules", ".venv", "venv", "dist", "build",
-            ".pytest_cache", ".gemini", ".system_generated"
+            ".pytest_cache", ".gemini", ".system_generated", ".next", "out",
+            ".turbo", ".nuxt", ".svelte-kit", ".cache", "coverage", "target"
         }
 
         for path in root.rglob("*"):

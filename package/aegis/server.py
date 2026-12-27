@@ -55,10 +55,35 @@ from .snapshot import restore_snapshot, list_snapshots
 class ThreadingHTTPServer(ThreadingMixIn, HTTPServer):
     daemon_threads = True
     allow_reuse_address = True
+    request_queue_size = 64
 
 
 class AegisRequestHandler(BaseHTTPRequestHandler):
     """Zero-dependency HTTP API for Aegis Brain."""
+
+    MAX_BODY_BYTES = 10 * 1024 * 1024
+
+    @staticmethod
+    def _is_local_origin(origin: str, allow_path: bool = False) -> bool:
+        if not origin:
+            return False
+        parsed = urllib.parse.urlparse(origin.strip())
+        if "@" in parsed.netloc or (not allow_path and (parsed.path not in ("", "/") or parsed.query or parsed.fragment)):
+            return False
+        try:
+            _ = parsed.port
+        except ValueError:
+            return False
+        return parsed.scheme.lower() in ("http", "https") and (parsed.hostname or "").lower() in ("localhost", "127.0.0.1", "::1")
+
+    def _is_trusted_post_origin(self) -> bool:
+        origin = self.headers.get("Origin", "").strip()
+        if origin:
+            return self._is_local_origin(origin)
+        referer = self.headers.get("Referer", "").strip()
+        if referer:
+            return self._is_local_origin(referer, allow_path=True)
+        return True
 
     def _send_json(self, status_code: int, data: Any) -> None:
         payload = json.dumps(data, indent=2).encode("utf-8")
@@ -66,7 +91,7 @@ class AegisRequestHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(payload)))
         origin = self.headers.get("Origin", "")
-        if origin and (origin.startswith("http://localhost:") or origin.startswith("http://127.0.0.1:")):
+        if self._is_local_origin(origin):
             self.send_header("Access-Control-Allow-Origin", origin)
         self.end_headers()
         self.wfile.write(payload)
@@ -77,7 +102,7 @@ class AegisRequestHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "text/markdown; charset=utf-8")
         self.send_header("Content-Length", str(len(payload)))
         origin = self.headers.get("Origin", "")
-        if origin and (origin.startswith("http://localhost:") or origin.startswith("http://127.0.0.1:")):
+        if self._is_local_origin(origin):
             self.send_header("Access-Control-Allow-Origin", origin)
         self.end_headers()
         self.wfile.write(payload)
@@ -88,7 +113,7 @@ class AegisRequestHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "application/xml; charset=utf-8")
         self.send_header("Content-Length", str(len(payload)))
         origin = self.headers.get("Origin", "")
-        if origin and (origin.startswith("http://localhost:") or origin.startswith("http://127.0.0.1:")):
+        if self._is_local_origin(origin):
             self.send_header("Access-Control-Allow-Origin", origin)
         self.end_headers()
         self.wfile.write(payload)
@@ -99,7 +124,7 @@ class AegisRequestHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(payload)))
         origin = self.headers.get("Origin", "")
-        if origin and (origin.startswith("http://localhost:") or origin.startswith("http://127.0.0.1:")):
+        if self._is_local_origin(origin):
             self.send_header("Access-Control-Allow-Origin", origin)
         self.end_headers()
         self.wfile.write(payload)
@@ -114,7 +139,7 @@ class AegisRequestHandler(BaseHTTPRequestHandler):
     def do_OPTIONS(self) -> None:
         self.send_response(204)
         origin = self.headers.get("Origin", "")
-        if origin and (origin.startswith("http://localhost:") or origin.startswith("http://127.0.0.1:")):
+        if self._is_local_origin(origin):
             self.send_header("Access-Control-Allow-Origin", origin)
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
@@ -125,22 +150,32 @@ class AegisRequestHandler(BaseHTTPRequestHandler):
         path = parsed.path.rstrip("/")
         params = urllib.parse.parse_qs(parsed.query)
 
-        if path == "" or path == "/health":
+        if path in ("", "/health", "/status"):
             self._send_json(200, {
                 "status": "ok",
                 "service": "aegis-brain",
                 "mode": get_current_mode(),
-                "version": "2.5.0",
+                "version": "2.6.0",
             })
         elif path == "/bootstrap":
             workspace_param = params.get("workspace", [None])[0]
             ws_path = Path(workspace_param) if workspace_param else None
             context_md = generate_active_context(ws_path)
-            self._send_text(200, context_md)
-        elif path == "/search":
+            if params.get("format", [""])[0].lower() == "json":
+                self._send_json(200, {
+                    "active_context": context_md,
+                    "estimated_tokens": max(1, len(context_md) // 4),
+                    "version": "2.6.0",
+                })
+            else:
+                self._send_text(200, context_md)
+        elif path in ("/search", "/recall"):
             query = params.get("q", [""])[0]
-            limit = int(params.get("limit", [10])[0])
-            results = search_memories(query, limit=limit)
+            try:
+                limit = max(1, min(100, int(params.get("limit", [10])[0])))
+            except (TypeError, ValueError):
+                limit = 10
+            results = search_memories(query, limit=limit) if query else get_recent_decisions(limit=limit)
             self._send_json(200, {"query": query, "count": len(results), "results": results})
         elif path == "/decisions":
             limit = int(params.get("limit", [10])[0])
@@ -175,10 +210,23 @@ class AegisRequestHandler(BaseHTTPRequestHandler):
         path = parsed.path.rstrip("/")
         content_type = self.headers.get("Content-Type", "")
 
+        if path not in ("/webhook/twilio", "/webhook/whatsapp") and not self._is_trusted_post_origin():
+            self.close_connection = True
+            self._send_json(403, {"error": "Forbidden: untrusted cross-site POST origin"})
+            return
+
         body: Dict[str, Any] = {}
         form_params: Dict[str, Any] = {}
 
-        length = int(self.headers.get("Content-Length", 0))
+        try:
+            length = int(self.headers.get("Content-Length", 0))
+        except ValueError:
+            self._send_json(400, {"error": "Invalid Content-Length header"})
+            return
+        if length < 0 or length > self.MAX_BODY_BYTES:
+            self.close_connection = True
+            self._send_json(413 if length > self.MAX_BODY_BYTES else 400, {"error": "Invalid payload size"})
+            return
         raw_bytes = self.rfile.read(length) if length > 0 else b""
 
         if "application/x-www-form-urlencoded" in content_type:
@@ -193,6 +241,28 @@ class AegisRequestHandler(BaseHTTPRequestHandler):
 
         if path in ("/webhook/twilio", "/webhook/whatsapp"):
             post_data = form_params if form_params else body
+            from .remote import load_remote_config
+            cfg = load_remote_config()
+            twilio_auth_token = str(cfg.get("auth_token") or "").strip()
+            twilio_sig = self.headers.get("X-Twilio-Signature", "").strip()
+            if twilio_auth_token and form_params:
+                if not twilio_sig:
+                    self._send_json(403, {"error": "Missing X-Twilio-Signature header"})
+                    return
+                import base64
+                import hashlib
+                import hmac
+                host_hdr = self.headers.get("Host", f"{DEFAULT_HOST}:{DEFAULT_PORT}")
+                scheme = self.headers.get("X-Forwarded-Proto", "http")
+                full_url = f"{scheme}://{host_hdr}{self.path}"
+                flat_params = {k: (v[0] if isinstance(v, list) else str(v)) for k, v in form_params.items()}
+                signed_data = full_url + "".join(f"{k}{flat_params[k]}" for k in sorted(flat_params))
+                expected_sig = base64.b64encode(
+                    hmac.new(twilio_auth_token.encode("utf-8"), signed_data.encode("utf-8"), hashlib.sha1).digest()
+                ).decode("utf-8")
+                if not hmac.compare_digest(twilio_sig, expected_sig):
+                    self._send_json(403, {"error": "Invalid X-Twilio-Signature"})
+                    return
             twiml = handle_twilio_webhook(post_data)
             self._send_xml(200, twiml)
             return
@@ -212,7 +282,11 @@ class AegisRequestHandler(BaseHTTPRequestHandler):
             self._send_json(200, {"status": "sleep_initiated" if ok else "error", "message": msg})
             return
         elif path == "/power/shutdown":
-            delay = int(body.get("delay", 15))
+            try:
+                delay = max(1, min(3600, int(body.get("delay", 15))))
+            except (TypeError, ValueError):
+                self._send_json(400, {"error": "Invalid 'delay' integer"})
+                return
             ok, msg = remote_shutdown_pc(delay_seconds=delay)
             self._send_json(200, {"status": "shutdown_scheduled" if ok else "error", "message": msg})
             return
@@ -222,7 +296,12 @@ class AegisRequestHandler(BaseHTTPRequestHandler):
             rating_val = data.get("rating", [5])[0] if isinstance(data.get("rating"), list) else data.get("rating", 5)
             comment_val = data.get("comment", [""])[0] if isinstance(data.get("comment"), list) else data.get("comment", "")
             task_ref = data.get("task_ref", [""])[0] if isinstance(data.get("task_ref"), list) else data.get("task_ref", "")
-            fb_id = record_feedback(category=str(cat), rating=int(rating_val), comment=str(comment_val), task_ref=str(task_ref))
+            try:
+                rating_int = max(1, min(5, int(rating_val)))
+            except (TypeError, ValueError):
+                self._send_json(400, {"error": "Invalid 'rating' integer"})
+                return
+            fb_id = record_feedback(category=str(cat), rating=rating_int, comment=str(comment_val), task_ref=str(task_ref))
             if "application/x-www-form-urlencoded" in content_type:
                 self.send_response(303)
                 self.send_header("Location", "/dashboard")
@@ -231,8 +310,9 @@ class AegisRequestHandler(BaseHTTPRequestHandler):
                 self._send_json(201, {"status": "recorded", "id": fb_id})
             return
         elif path == "/api/restore":
-            snap_id = parsed.query.split("id=")[-1] if "id=" in parsed.query else body.get("id", "")
-            snap_id = urllib.parse.unquote(snap_id)
+            qs = urllib.parse.parse_qs(parsed.query)
+            snap_id = qs.get("id", [""])[0] or str(body.get("id", ""))
+            snap_id = snap_id.strip()
             ok, msg = restore_snapshot(snap_id)
             self._send_json(200 if ok else 400, {"success": ok, "message": msg})
             return
@@ -254,7 +334,7 @@ class AegisRequestHandler(BaseHTTPRequestHandler):
             })
             return
 
-        if path == "/decision":
+        if path in ("/decision", "/remember"):
             row_id = record_decision(
                 category=body.get("category", "GENERAL"),
                 title=body.get("title", "Untitled Decision"),
@@ -283,10 +363,20 @@ class AegisRequestHandler(BaseHTTPRequestHandler):
             except ValueError as ve:
                 self._send_json(400, {"error": str(ve)})
         elif path == "/tracked_prs":
+            repo_val = str(body.get("repo", "")).strip()
+            title_val = str(body.get("title", "")).strip()
+            if not repo_val or "pr_number" not in body or not title_val:
+                self._send_json(400, {"error": "Missing required fields: 'repo', 'pr_number', 'title'"})
+                return
+            try:
+                pr_num = int(body["pr_number"])
+            except (TypeError, ValueError):
+                self._send_json(400, {"error": "Invalid 'pr_number' integer"})
+                return
             track_pr(
-                repo=body["repo"],
-                pr_number=int(body["pr_number"]),
-                title=body["title"],
+                repo=repo_val,
+                pr_number=pr_num,
+                title=title_val,
                 status=body.get("status", "open"),
                 labels=body.get("labels"),
                 ci_status=body.get("ci_status", "pending"),

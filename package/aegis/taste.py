@@ -7,10 +7,20 @@ with the user's exact taste and high-standards without repetitive prompting.
 """
 
 import json
+import os
 from pathlib import Path
 from typing import Dict, Any
 
 from .config import get_aegis_dir
+
+
+def _default_user_name() -> str:
+    return (
+        os.environ.get("AEGIS_USER_NAME")
+        or os.environ.get("USERNAME")
+        or os.environ.get("USER")
+        or "Developer"
+    )
 
 
 def get_taste_path() -> Path:
@@ -18,8 +28,8 @@ def get_taste_path() -> Path:
 
 
 DEFAULT_TASTE_PROFILE: Dict[str, Any] = {
-    "user_name": "Priyanshu",
-    "persona": "Systems Engineer, Open-Source Innovator & AI Architect",
+    "user_name": _default_user_name(),
+    "persona": "Systems Engineer & Software Architect",
     "communication": {
         "style": "Conversational, visionary, high-velocity, and direct",
         "tone": "Confident, objective, and solution-focused",
@@ -53,8 +63,8 @@ DEFAULT_TASTE_PROFILE: Dict[str, Any] = {
         "overlays": "Minimalist typography cards, accessible contrast, clean lower-thirds",
     },
     "hardware_discipline": {
-        "total_ram_budget": "16 GB RAM with Intel i5-12500H and RTX 3050 (4GB VRAM)",
-        "multitasking_protection": "Always preserve memory headroom for 8GB VM, 5-6 Brave tabs, Spotify, and IDEs",
+        "total_ram_budget": "Auto-detected workstation RAM & CPU budget",
+        "multitasking_protection": "Preserve memory headroom for active VMs, browser tabs, and IDEs",
         "model_selection": "Auto-size local models (1.5B under load, 7B Q4 balanced) to prevent system freeze",
     },
 }
@@ -63,15 +73,16 @@ DEFAULT_TASTE_PROFILE: Dict[str, Any] = {
 def load_taste_profile() -> Dict[str, Any]:
     """Load user taste profile or initialize with defaults."""
     p = get_taste_path()
+    base = dict(DEFAULT_TASTE_PROFILE)
+    base["user_name"] = _default_user_name()
     if p.exists():
         try:
             loaded = json.loads(p.read_text(encoding="utf-8"))
-            base = dict(DEFAULT_TASTE_PROFILE)
             base.update(loaded)
             return base
         except Exception:
             pass
-    return dict(DEFAULT_TASTE_PROFILE)
+    return base
 
 
 def save_taste_profile(profile: Dict[str, Any]) -> None:

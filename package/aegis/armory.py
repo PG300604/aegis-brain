@@ -144,8 +144,8 @@ def evaluate_skill_security(content_or_path: Union[str, Path]) -> Dict[str, Any]
     # Gate 3: Red-Team Shell Security
     shell_patterns = [
         r"rm -rf /",
-        r"mkfs",
-        r"format ",
+        r"\bmkfs\.",
+        r"\bformat\s+(?:[a-z]:|/fs:|/q)",
         r"curl .* \| bash",
         r"powershell -enc",
         r"nc -e",
@@ -220,6 +220,7 @@ def register_skill(
     target_file.parent.mkdir(parents=True, exist_ok=True)
     target_file.write_text(content, encoding='utf-8')
 
+    init_armory_db(conn, armory_root / "armory.db")
     with get_armory_connection(conn, armory_root / "armory.db") as c:
         existing = c.execute("SELECT id FROM armory_skills WHERE name = ?", (name,)).fetchone()
         if existing:
@@ -285,6 +286,7 @@ def project_skill(
     target_root.mkdir(parents=True, exist_ok=True)
     _PROJECTIONS[(name.lower(), target_agent.lower())] = target_root
 
+    init_armory_db(conn, armory_root / "armory.db")
     with get_armory_connection(conn, armory_root / "armory.db") as c:
         skill_data = c.execute("SELECT * FROM armory_skills WHERE name=?", (name,)).fetchone()
         if not skill_data:
@@ -293,7 +295,7 @@ def project_skill(
         skill_file = Path(skill_data['path'])
 
     agent_lower = target_agent.lower()
-    if agent_lower in ('antigravity', 'claude'):
+    if agent_lower in ('antigravity', 'claude', 'codex', 'gemini', 'cursor', 'windsurf', 'aider'):
         dest_file = target_root / "SKILL.md"
         dest_dir = target_root / name
         try:
@@ -342,7 +344,7 @@ def unmount_skill(name: str, target_agent: str, target_dir: Optional[Path] = Non
     agent_lower = target_agent.lower()
     target_root = target_dir or _PROJECTIONS.get((name.lower(), agent_lower)) or (Path.home() / ".aegis-brain" / target_agent)
 
-    if agent_lower in ('antigravity', 'claude'):
+    if agent_lower in ('antigravity', 'claude', 'codex', 'gemini', 'cursor', 'windsurf', 'aider'):
         if target_root.exists():
             if (target_root / "SKILL.md").exists() and target_root.name.endswith("_skills"):
                 shutil.rmtree(target_root)

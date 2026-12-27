@@ -35,23 +35,23 @@ const TABS: InstallTab[] = [
   {
     id: "uv",
     label: "Python (uv)",
-    command: "uv tool install git+https://github.com/PG300604/aegis-brain.git",
+    command: 'uv tool install "git+https://github.com/PG300604/aegis-brain.git#subdirectory=package"',
     comment: "# Isolated ultra-fast Python environment; zero dependency collisions",
     osBadge: "Universal",
   },
   {
     id: "pip",
     label: "Python (pip)",
-    command: "pip install git+https://github.com/PG300604/aegis-brain.git",
+    command: 'pip install "git+https://github.com/PG300604/aegis-brain.git#subdirectory=package"',
     comment: "# Standard Python package manager installation directly from git",
     osBadge: "Python 3.10+",
   },
   {
-    id: "docker",
-    label: "Docker",
-    command: "docker run -d -p 8765:8765 --name aegis-brain ghcr.io/pg300604/aegis-brain:latest",
-    comment: "# Headless containerized daemon running neural memory and REST bridge",
-    osBadge: "Container",
+    id: "git",
+    label: "Source (git)",
+    command: "git clone https://github.com/PG300604/aegis-brain.git && cd aegis-brain && python package/install.py",
+    comment: "# Clone repository and run the full interactive setup wizard",
+    osBadge: "Editable",
   },
 ];
 
@@ -100,7 +100,7 @@ export function TerminalInstall() {
 
         <div className="px-4 py-2 bg-black border-2 border-black rounded-none text-center shadow-[3px_3px_0px_#D4AF37]">
           <div className="font-nikkei text-xl sm:text-2xl font-extrabold text-[#D4AF37]">
-            V2.4.0
+            V2.6.0
           </div>
           <div className="text-[10px] font-mono uppercase text-zinc-400">Stable Release</div>
         </div>

@@ -95,7 +95,6 @@ class SeverityTriageEngine:
         r"\b(vault|encrypt|decrypt|private\s+key|private\s+account|leaked)\b",
         r"\b(production|deploy|release|drop\s+database|truncate|migration)\b",
         r"\b(architecture\s+invariants|core\s+refactor|breaking\s+change)\b",
-        r"\b(final\s+year\s+project|fyp|spring\s+ai)\b",
     ]
 
     ROUTINE_PATTERNS = [

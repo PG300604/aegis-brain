@@ -25,17 +25,24 @@ def get_snapshots_dir() -> Path:
 def get_monitored_agent_paths() -> List[Tuple[str, Path]]:
     """Return key configuration and rule files across supported agent platforms."""
     home = Path.home()
+    local_app = Path(os.environ.get("LOCALAPPDATA") or (home / "AppData" / "Local"))
     return [
         ("antigravity_gemini_md", home / ".gemini" / "config" / "GEMINI.md"),
         ("antigravity_rules_dir", home / ".gemini" / "config" / "rules"),
+        ("aegis_skill_antigravity", home / ".gemini" / "config" / "skills" / "aegis" / "SKILL.md"),
+        ("aegis_skill_antigravity_alt", home / ".gemini" / "antigravity" / "skills" / "aegis" / "SKILL.md"),
         ("claude_code_claude_md", home / ".claude" / "CLAUDE.md"),
         ("claude_code_config_json", home / ".claude.json"),
-        ("cursor_global_rules", home / ".cursorrules"),
-        ("windsurf_global_rules", home / ".windsurfrules"),
-        ("aegis_skill_antigravity", home / ".gemini" / "config" / "skills" / "aegis" / "SKILL.md"),
         ("aegis_skill_claude", home / ".claude" / "skills" / "aegis" / "SKILL.md"),
+        ("opencode_agents_md", home / ".config" / "opencode" / "AGENTS.md"),
+        ("aegis_skill_opencode", home / ".config" / "opencode" / "skills" / "aegis" / "SKILL.md"),
+        ("hermes_config_yaml", local_app / "hermes" / "config.yaml"),
+        ("hermes_home_config_yaml", home / ".hermes" / "config.yaml"),
+        ("aegis_skill_hermes", local_app / "hermes" / "skills" / "aegis" / "SKILL.md"),
         ("codex_instructions_md", home / ".codex" / "instructions.md"),
         ("aegis_skill_codex", home / ".codex" / "skills" / "aegis" / "SKILL.md"),
+        ("cursor_global_rules", home / ".cursorrules"),
+        ("windsurf_global_rules", home / ".windsurfrules"),
         ("aider_conf_yml", home / ".aider.conf.yml"),
         ("aider_conventions_md", home / ".aider" / "conventions.md"),
         ("aegis_windows_shim", home / ".local" / "bin" / "aegis.cmd"),

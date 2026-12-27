@@ -89,14 +89,47 @@ Set WshShell = CreateObject("WScript.Shell")
 WshShell.Run "cmd /c set PYTHONIOENCODING=utf-8&&set PYTHONPATH={repo_dir}&&cd /d ""{repo_dir}""&&""{actual_runner}"" -m aegis.server >> ""{log_path}"" 2>&1", 0, False
 '''
     vbs_path.write_text(vbs_content, encoding="utf-8")
-    return True, f"Windows autostart enabled via {vbs_path}"
+
+    # Also register zero-elevation 5-minute KeepAlive Scheduled Task (AegisBrainDaemonKeepAlive)
+    keepalive_note = ""
+    if not os.environ.get("PYTEST_CURRENT_TEST") and not os.environ.get("AEGIS_TEST_SANDBOX"):
+        try:
+            tr_cmd = f'wscript.exe "{vbs_path}"'
+            res = subprocess.run(
+                [
+                    "schtasks", "/Create",
+                    "/TN", "AegisBrainDaemonKeepAlive",
+                    "/TR", tr_cmd,
+                    "/SC", "MINUTE", "/MO", "5",
+                    "/F",
+                ],
+                capture_output=True,
+                text=True,
+                timeout=8,
+            )
+            if res.returncode == 0:
+                keepalive_note = " + 5-min KeepAlive task (AegisBrainDaemonKeepAlive)"
+        except Exception:
+            pass
+
+    return True, f"Windows autostart enabled via {vbs_path}{keepalive_note}"
 
 
 def _disable_windows() -> Tuple[bool, str]:
     vbs_path = _get_windows_startup_vbs()
+    if not os.environ.get("PYTEST_CURRENT_TEST") and not os.environ.get("AEGIS_TEST_SANDBOX"):
+        try:
+            subprocess.run(
+                ["schtasks", "/Delete", "/TN", "AegisBrainDaemonKeepAlive", "/F"],
+                capture_output=True,
+                text=True,
+                timeout=8,
+            )
+        except Exception:
+            pass
     if vbs_path.exists():
         vbs_path.unlink()
-        return True, "Windows autostart disabled (startup script removed)."
+        return True, "Windows autostart and KeepAlive task disabled."
     return True, "Windows autostart was already disabled."
 
 

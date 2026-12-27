@@ -84,7 +84,16 @@ class OfflineBriefingEngine:
             category = a.get("category", "ALERT")
             msg = a.get("message", "")
             short_msg = msg.split("\n")[0] if "\n" in msg else msg
-            alert_lines.append(f"  • {category}: {short_msg[:120]}")
+            # Strip non-BMP/emoji chars that render as replacement boxes in Windows PowerShell
+            clean_msg = "".join(ch for ch in short_msg if ord(ch) < 0x10000 and ch not in "\u2600-\u27BF\uFE0F").strip()
+            alert_lines.append(f"  • {category}: {clean_msg[:120]}")
+        try:
+            from .updater import format_update_notice
+            upd_notice = format_update_notice()
+            if upd_notice:
+                alert_lines.insert(0, f"  • UPDATE_AVAILABLE: {upd_notice}")
+        except Exception:
+            pass
         if not alert_lines:
             alert_lines.append("  • All systems nominal. Zero unaddressed critical alerts.")
 
@@ -165,12 +174,36 @@ class OfflineBriefingEngine:
 
         numbered_priorities = "\n".join(f"  {idx}. {item}" for idx, item in enumerate(priority_lines[:4], 1))
 
+        # 7. What's New, Updated Features & Auto-Updated Skills Summary
+        whats_new_lines: List[str] = []
+        try:
+            from .updater import get_whats_new_highlights
+            whats_new_lines.extend(get_whats_new_highlights())
+        except Exception:
+            pass
+        try:
+            from .skill_sync import get_skill_sync_state
+            ss = get_skill_sync_state()
+            upd_skills = ss.get("updated_skills") or []
+            if upd_skills:
+                names = ", ".join(s.get("name", "skill") for s in upd_skills[:4])
+                whats_new_lines.append(f"  • Auto-Updated Skills ({len(upd_skills)}): {names}")
+            elif ss.get("bundled_skills"):
+                whats_new_lines.append(f"  • Synced Bundled Skills: {', '.join(ss['bundled_skills'][:4])}")
+        except Exception:
+            pass
+        if not whats_new_lines:
+            whats_new_lines.append("  • AegisBrain v2.6.0 ready. Run `aegis update` to sync latest GitHub updates.")
+
         divider = "─" * 72
         return f"""
 {divider}
 AegisBrain • {salutation}
 Mode: {mode.upper()} | Caffeinate: {'ACTIVE' if caff.get('active') else 'OFF'} | Restore Point: {latest_snap_str}
 {divider}
+
+What's New & Updated Features
+{chr(10).join(whats_new_lines)}
 
 Completed in Last Session
 {chr(10).join(completed_lines)}

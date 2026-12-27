@@ -71,7 +71,7 @@ Write-Host " ██╔══██║██╔══╝  ██║   ██║�
 Write-Host " ██║  ██║███████╗╚██████╔╝██║███████║    ██████╔╝██║  ██║██║  ██║██║██║ ╚████║" -ForegroundColor Red
 Write-Host " ╚═╝  ╚═╝╚══════╝ ╚═════╝ ╚═╝╚══════╝    ╚═════╝ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝╚═╝  ╚═══╝" -ForegroundColor Red
 Write-Host "         [ 24/7 AUTONOMOUS NEURAL MEMORY & 3-TIER AGENT ORCHESTRATOR ]" -ForegroundColor DarkGray
-Write-Host "                               Version 2.4.0 (GPLv3)" -ForegroundColor DarkGray
+Write-Host "                               Version 2.6.0 (GPLv3)" -ForegroundColor DarkGray
 Write-Host ""
 
 # ============================================================================
@@ -259,7 +259,7 @@ $DualModeInfo = @(
 Write-Panel $DualModeInfo "DarkYellow" "White"
 
 $EnableDaemon = Ask-UserChoice "Enable 24/7 background autostart daemon (Port 8765) on system boot?" "Y"
-$EnableTelegram = Ask-UserChoice "Enable Telegram Bot remote control listener (@HHAACLIBot) for voice notes?" "Y"
+$EnableTelegram = Ask-UserChoice "Configure optional Telegram Bot remote control via `aegis remote setup` later?" "N"
 
 # Configure execution mode to 'auto' so both modes work seamlessly via NLP
 $AegisDir = Join-Path $HomeDir ".aegis-brain"
@@ -525,7 +525,8 @@ Write-Host ("╠" + ("═" * 72) + "╣") -ForegroundColor Green
 Write-Host ("║  " + "• Execution Strategy: ".PadRight(24) + "DUAL NLP AUTO-TRIAGE (Arbitrage + Fast Active)".PadRight(46) + "║") -ForegroundColor White
 Write-Host ("║  " + "• Neural Memory Bus:  ".PadRight(24) + "Active (brain.db WAL mode, <25ms FTS5 index)".PadRight(46) + "║") -ForegroundColor White
 Write-Host ("║  " + "• Background Daemon:  ".PadRight(24) + "Online 24/7 (http://127.0.0.1:8765/status)".PadRight(46) + "║") -ForegroundColor White
-Write-Host ("║  " + "• Telegram Bridge:    ".PadRight(24) + "@HHAACLIBot (Voice Notes & Terminal Control)".PadRight(46) + "║") -ForegroundColor White
+Write-Host ("║  " + "• Remote Setup:     ".PadRight(24) + "Run 'aegis remote setup' for Telegram".PadRight(46) + "║") -ForegroundColor White
+Write-Host ("║  " + "• Direct Updates:   ".PadRight(24) + "Run 'aegis update' to sync from GitHub".PadRight(46) + "║") -ForegroundColor White
 Write-Host ("║  " + "• Restore Point ID:   ".PadRight(24) + $SnapshotId.PadRight(46) + "║") -ForegroundColor White
 Write-Host ("║  " + "• License:            ".PadRight(24) + "GNU GPLv3 (Free & Open Source)".PadRight(46) + "║") -ForegroundColor White
 Write-Host ("╠" + ("═" * 72) + "╣") -ForegroundColor Green

@@ -1,65 +1,82 @@
 from pathlib import Path
-from typing import Optional
+from typing import Dict, Optional
 from .config import get_current_mode
-from .db import init_db, record_decision, record_session, track_pr
+from .db import get_connection, init_db, record_decision, record_session
 from .governor import generate_active_context
 
 
 def seed_initial_knowledge() -> None:
-    """Seed initial project memory with Spring AI contribution, marketing playbook, & architectural decisions."""
+    """Seed privacy-safe baseline onboarding memory without any personal PRs or repos."""
     init_db()
+    if get_current_mode() == "private":
+        return
 
-    # Track Spring AI PR #7308
-    track_pr(
-        repo="spring-projects/spring-ai",
-        pr_number=7308,
-        title="Add missing GenAI request attributes to observations",
-        status="open",
-        labels=["status: waiting-for-triage"],
-        ci_status="dco-passed",
-    )
-
-    # Key Architectural Decisions
-    record_decision(
-        category="ARCHITECTURE",
-        title="OTel GenAI Request Attributes & Low Cardinality",
-        decision="Omit attributes when values are null or empty string to avoid metric tag explosion.",
-        rationale="Conforms to OpenTelemetry v1.37.0 semantic conventions and Spring AI conventions.",
-        tags=["spring-ai", "opentelemetry", "observability", "metrics"],
-    )
+    with get_connection() as conn:
+        existing = conn.execute("SELECT COUNT(*) FROM decisions").fetchone()[0]
+        if existing > 0:
+            return
 
     record_decision(
-        category="ARCHITECTURE",
-        title="Backward-Compatible ChatOptions Extensions",
-        decision="Use default getters returning null on ChatOptions interface, preserving constructors on DefaultChatOptions.",
-        rationale="Guarantees zero breaking changes for existing model client implementations.",
-        tags=["spring-ai", "java", "api-design"],
+        category="CODE_DOCTRINE",
+        title="Karpathy Simplicity & Surgical Edits",
+        decision="Keep changes minimal, standard-library first, and verified via tests without speculative wrappers.",
+        rationale="Default AegisBrain engineering baseline for reliable multi-agent delivery.",
+        tags=["aegis", "simplicity", "baseline"],
     )
 
     record_decision(
         category="INFRASTRUCTURE",
-        title="Dedicated Open Source Development Drive",
-        decision="Host all open-source repositories and development workspaces under P:\\open-source\\.",
-        rationale="Preserves Drive C system storage and centralizes multi-agent development projects.",
-        tags=["storage", "workspace", "windows"],
+        title="Local-First Neural Memory Initialized",
+        decision="SQLite WAL + FTS5 memory bus initialized locally; no telemetry or personal data leaves this machine.",
+        rationale="Ensures sub-50ms recall and strict user privacy across workspaces.",
+        tags=["aegis", "privacy", "sqlite", "fts5"],
     )
 
-    # Marketing & Launch Playbook Decisions
-    record_decision(
-        category="MARKETING",
-        title="AegisBrain Open-Source Marketing & Star Growth Playbook",
-        decision="Multi-channel launch strategy covering Show HN, Reddit r/LocalLLaMA, Twitter/X viral thread, and awesome-list PRs to maximize GitHub stars.",
-        rationale="Focuses on solving terminal amnesia, zero-pip stdlib architecture (<25MB RAM, <50ms boot), and closing the local Ollama skill gap.",
-        tags=["marketing", "launch", "show-hn", "reddit", "growth", "stars", "aegis"],
+
+def purge_author_seed_data() -> Dict[str, int]:
+    """Remove legacy author-seeded personal PRs and decisions from local brain.db.
+
+    Only removes the exact historical seed entries accidentally shipped in <= v2.5.0;
+    never deletes user-created decisions or other tracked repositories.
+    """
+    init_db()
+    removed_prs = 0
+    removed_decisions = 0
+    removed_alerts = 0
+
+    legacy_titles = (
+        "OTel GenAI Request Attributes & Low Cardinality",
+        "Backward-Compatible ChatOptions Extensions",
+        "Dedicated Open Source Development Drive",
+        "AegisBrain Open-Source Marketing & Star Growth Playbook",
+        "Show HN and Reddit r/LocalLLaMA Viral Positioning",
     )
 
-    record_decision(
-        category="MARKETING",
-        title="Show HN and Reddit r/LocalLLaMA Viral Positioning",
-        decision="Position AegisBrain as the zero-dependency (<25MB RAM, <50ms cold boot) antidote to agent amnesia and token burn. Proxy local Ollama models (:8765/v1) to give smaller models frontier agent capabilities.",
-        rationale="Documented with ready-to-publish copy in docs/MARKETING_AND_LAUNCH_PLAYBOOK.md.",
-        tags=["marketing", "positioning", "show-hn", "reddit", "twitter", "viral", "aegis"],
-    )
+    with get_connection() as conn:
+        cur_pr = conn.execute(
+            "DELETE FROM tracked_prs WHERE repo = ? AND pr_number = ?",
+            ("spring-projects/spring-ai", 7308),
+        )
+        removed_prs = cur_pr.rowcount or 0
+
+        placeholders = ",".join("?" for _ in legacy_titles)
+        cur_dec = conn.execute(
+            f"DELETE FROM decisions WHERE title IN ({placeholders})",
+            legacy_titles,
+        )
+        removed_decisions = cur_dec.rowcount or 0
+
+        cur_alerts = conn.execute(
+            "DELETE FROM proactive_alerts WHERE message LIKE ?",
+            ("%spring-projects/spring-ai#7308%",),
+        )
+        removed_alerts = cur_alerts.rowcount or 0
+
+    return {
+        "removed_prs": removed_prs,
+        "removed_decisions": removed_decisions,
+        "removed_alerts": removed_alerts,
+    }
 
 
 def bootstrap_agent_session(agent_name: str, workspace_path: Optional[Path] = None) -> str:

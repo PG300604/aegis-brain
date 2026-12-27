@@ -40,6 +40,8 @@ Whenever invoked via `/aegis` or asked to operate in an AegisBrain-managed works
 | `/aegis mistakes [recall/list]`| **Mistake Ledger & Traps** | Pre-flight error recall preventing repeat mistakes across workspaces |
 | `/aegis caffeinate [on/off]` | Anti-sleep wake-lock | Prevents PC sleep during long agent workflows (`--display` optional) |
 | `/aegis remote start` | WhatsApp remote session | Activates Caffeinate, ensures daemon runs, and pings WhatsApp/Telegram |
+| `/aegis update` | **GitHub Auto-Update** | Check GitHub for newer releases or upgrade while preserving `brain.db` |
+| `/aegis privacy clean` | **Privacy Hygiene** | Scrub any legacy author-seeded PRs or decisions from local `brain.db` |
 | `/aegis bootstrap` | Compile workspace context | Generates `~/.aegis-brain/ACTIVE_CONTEXT.md` ($\le 400$ tokens) |
 | `/aegis status` | Inspect system health | Daemon state, autostart runner, Caffeinate state, tracked PRs, recorded decisions |
 | `/aegis decision` | Record technical decision | Persists decision, rationale, and tags to SQLite WAL index |
@@ -82,15 +84,13 @@ Every generated output must pass:
 - Use `aegis graph --query <symbol>` for sub-millisecond symbol and dependency retrieval.
 - Fall back to conventional full-file reads only if AST indexing fails.
 
-### 8. Zero-Prompt Autonomous Invocation Protocol
-The user simply chats naturally. All AI CLI agents (Antigravity, Claude Code, Cursor, OpenCode, Hermes) MUST autonomously execute AegisBrain tools behind the scenes without waiting for explicit commands:
-- **Session Start / Greeting**: On "hi", "hello", or new sessions, immediately run `aegis briefing` to sync offline PR reviews and active alerts.
-- **Ideation & Concept Proposals**: Proactively run `aegis ceo "<idea>"` to evaluate PMF, inflection points, and failure modes.
-- **Code & Test Review**: Proactively run `aegis challenge "<target>"` to eliminate false positives and check `aegis mistakes recall`.
-- **Domain Auto-Optimization**: Run `aegis optimize "<task>"` to dynamically activate the best Arsenal skills and targeted web documentation vectors.
-- **Safety Restore Point**: Run `aegis snapshot create --reason "pre-change"` before any major refactor or config change.
-- **Quality Gates**: Pipe all candidate code through `aegis pipeline "<file>"` before presenting to the user.
+### 8. Lightweight Autonomous Invocation Protocol
+Keep turn overhead minimal — NEVER let pre-flight checks suppress Antigravity's native `update_steps` + `invoke_subagent` workflow:
+- **Session Start / Greeting (`hi` / `hello`)**: Run `aegis briefing` once to sync alerts, see **What's New / Updated Features**, check **Auto-Updated Skills**, and detect `[UPDATE AVAILABLE]`.
+- **Recall & Context**: Use `aegis recall "<q>"`, `aegis mistakes recall "<q>"`, `aegis bootstrap` (<=400 tokens), and `aegis graph --query <symbol>` on demand.
+- **Safety & Quality**: Run `aegis snapshot create --reason "pre-change"` before major config mutations; run `aegis pipeline "<file>"` before finalizing code.
 
-### 9. Subagent & Local Model Token Arbitrage
-- To prevent main conversation context bloat and save tokens, aggressively delegate parallel tasks (independent research, deep test execution, large document scans) to subagents (`invoke_subagent`).
-- Delegate routine boilerplate to local models (Nous Hermes CLI, local Ollama) via `call_local_worker` while the Frontier Manager handles critical architectural reviews and security gating.
+### 9. Fast-Path vs. Step-Based Subagent & Hermes/OpenCode Arbitrage
+- **Fast-Path (`1-2` simple steps, single command/lookup, or `<= 15`-line surgical edit)**: Execute directly inline — skip `update_steps`, `invoke_subagent`, and worker CLI spawn overhead.
+- **Orchestrated Path (`3+` steps or `> 15`-line feature/module/test tasks)**: Break into explicit steps (`update_steps`), plan architecture in the main agent, dispatch independent steps concurrently via `invoke_subagent`, and have subagents invoke `hermes chat -q "<prompt>" -Q --source tool` or `opencode run --archived --auto "<prompt>"` via `run_command` so execution & tokens remain visible.
+- **GitHub Self-Update & Auto-Updated Skills**: Run `aegis update` to sync code + all detected CLIs (Antigravity, Claude Code, OpenCode, Hermes, Codex), and `aegis skills update` to auto-sync GitHub skills safely.

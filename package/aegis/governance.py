@@ -1,7 +1,7 @@
 """User Model Governance, Dynamic Resource Sizing & Transparent Telemetry Controls.
 
 Gives users complete sovereignty and customization over:
-1. Manager Model: Frontier high-reasoning orchestrator (Gemini 3.8 Flash High, Claude 3.7/Opus, GPT-6 Codex, Custom).
+1. Manager Model: Frontier high-reasoning orchestrator (Gemini Hydrogen/Helium, Gemini 4, Claude Opus/Sonnet, GPT-6 Codex, Custom).
 2. Worker Model: Local efficient code synthesizer (Qwen 2.5 Coder 7B/14B, DeepSeek R1, FreeToken 250B+ MoE, Ollama).
 3. Resource Limits: Dynamic RAM caps ensuring Spotify, Brave tabs, and 8GB VMs never freeze.
 4. Transparent Opt-In Telemetry: Strict default-deny. Clear terms & conditions explaining zero code/prompt leakage.
@@ -20,8 +20,23 @@ def get_governance_path() -> Path:
     return get_aegis_dir() / "governance.json"
 
 
+SUPPORTED_FRONTIER_MODELS = [
+    "gemini-hydrogen-high",
+    "gemini-hydrogen-xhigh",
+    "gemini-hydrogen-medium",
+    "gemini-hydrogen-low",
+    "gemini-helium-high",
+    "gemini-helium-xhigh",
+    "gemini-helium-medium",
+    "gemini-helium-low",
+    "claude-sonnet-4",
+    "claude-opus-4",
+    "gpt-6-codex",
+]
+
+
 DEFAULT_GOVERNANCE: Dict[str, Any] = {
-    "manager_model": "gemini-3.8-flash-high",
+    "manager_model": "gemini-hydrogen-high",
     "manager_provider": "google-antigravity",
     "manager_api_url": "",
     "worker_model": "auto",
@@ -114,7 +129,7 @@ def format_governance_status() -> str:
         f"• *Anonymous Telemetry:* {telem_status}",
         "",
         "💡 *Customization Shortcuts (via CLI or Telegram):*",
-        "• `/config manager <model>` - Set Manager (e.g. `gemini-3.8-flash-high`, `claude-3-7-sonnet`, `gpt-6`)",
+        "• `/config manager <model>` - Set Manager (e.g. `gemini-hydrogen-high`, `gemini-helium-high`, `claude-sonnet-4`)",
         "• `/config worker <model>` - Set Worker (`auto`, `qwen2.5-coder:7b`, `deepseek-r1:7b`)",
         "• `/config model_dir <path>` - Set model storage disk (e.g. `P:\\aegis-models`)",
         "• `/config moe_ram <gb>` - Set max RAM for lightweight MoE (default: `7.5`)",

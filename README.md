@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/PG300604/aegis-brain/actions/workflows/ci.yml"><img src="https://img.shields.io/badge/CI-289%20Passing-10B981.svg?logo=githubactions&logoColor=white" alt="CI: 289 Passing"></a>
+  <a href="https://github.com/PG300604/aegis-brain/actions/workflows/ci.yml"><img src="https://img.shields.io/badge/CI-308%20Passing-10B981.svg?logo=githubactions&logoColor=white" alt="CI: 308 Passing"></a>
   <a href="https://python.org"><img src="https://img.shields.io/badge/Python-3.10%2B-3776AB.svg?logo=python&logoColor=white" alt="Python 3.10+"></a>
   <img src="https://img.shields.io/badge/Dependencies-Zero%20External-F97316.svg" alt="Zero External Dependencies">
   <img src="https://img.shields.io/badge/Memory-%3C%2025%20MB-8B5CF6.svg" alt="Memory: < 25 MB">
@@ -263,11 +263,28 @@ Comprehensive reference documentation is organized in [`docs/wiki/`](docs/wiki/0
 ## Quickstart
 
 ### 1. Installation
-Install AegisBrain via `pip` or `uv`:
-```bash
-pip install aegis-brain
+Run the 1-line installer (sets up Python package, global `aegis` CLI, daemon, and agent hooks):
+
+```powershell
+# Windows (PowerShell)
+irm https://raw.githubusercontent.com/PG300604/aegis-brain/main/install.ps1 | iex
 ```
-*(Or install in editable mode: `git clone https://github.com/PG300604/aegis-brain.git && cd aegis-brain/package && pip install -e .`)*
+```bash
+# macOS / Linux / WSL
+curl -sSL https://raw.githubusercontent.com/PG300604/aegis-brain/main/install.sh | bash
+```
+
+Or install directly via `uv` / `pip` / editable git clone:
+```bash
+uv tool install "git+https://github.com/PG300604/aegis-brain.git#subdirectory=package"
+# or: pip install "git+https://github.com/PG300604/aegis-brain.git#subdirectory=package"
+# or editable: git clone https://github.com/PG300604/aegis-brain.git && cd aegis-brain && python package/install.py
+```
+
+Update anytime directly from GitHub while keeping your local `brain.db`:
+```bash
+aegis update
+```
 
 ### 2. Activate Shell Hook
 Add the context bootstrap hook to your shell:
@@ -320,8 +337,12 @@ aegis doctor
 | `aegis poll` | — | Run immediate watchdog sweep across watched repositories and tracked pull requests. |
 | `aegis repo` | `watch <owner/repo>` / `list` / `unwatch <owner/repo>` | Watch entire GitHub repositories for newly opened PRs, auto-track them, and emit alerts. |
 | `aegis pr` | `track <repo> <num>` / `list [--all]` / `untrack` | Track specific pull requests for review/comment/merge updates with auto-cleanup on merge. |
-| `aegis status` | `[--detailed]` | Display daemon status, database size, hardware metrics, and active session telemetry. |
-| `aegis dashboard` | `[--open] [--port P]` | Launch real-time local web telemetry dashboard (`http://127.0.0.1:8766`). |
+| `aegis status` | `[--detailed] [--json]` | Display daemon status, database size, hardware metrics, and CLI/skill sync status. |
+| `aegis dashboard` | `[--open] [--port P]` | Launch real-time local web telemetry dashboard (`http://127.0.0.1:8765/dashboard`). |
+| `aegis init` | `[--workspace W]` | Initialize workspace database, snapshot, cross-CLI directives, and active context. |
+| `aegis sync` | — | Sync Fast-Path/Orchestrated directives & skills across Antigravity, Gemini CLI, Claude Code, OpenCode, Hermes, and Codex. |
+| `aegis skills` | `status` / `check` / `update` | Inspect and auto-update bundled and GitHub-tracked skills with 4-gate security vetting. |
+| `aegis update` | `[--check] [--auto on\|off]` | Self-update from GitHub while preserving `brain.db` and syncing all installed CLIs. |
 
 ---
 
@@ -348,7 +369,7 @@ aegis doctor
 
 - **Daemon RAM Footprint**: **18.4 MB** (idle), **24.2 MB** (active multi-agent routing).
 - **Daemon Startup Time**: **34 ms** (zero external imports).
-- **Test Suite Coverage**: **289 / 289 passed (100% pass rate)**.
+- **Test Suite Coverage**: **308 / 308 passed (100% pass rate)**.
 - **Cross-Platform Parity**: 100% test pass rate across Ubuntu Linux (Python 3.10–3.13), macOS, and Windows.
 
 ---

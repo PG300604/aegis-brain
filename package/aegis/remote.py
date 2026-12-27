@@ -39,6 +39,7 @@ from .db import (
     search_memories,
     get_recent_decisions,
     get_tracked_prs,
+    record_decision,
     record_telegram_message,
     mark_telegram_message_processed,
     get_pending_telegram_messages,
@@ -76,7 +77,7 @@ def load_remote_config() -> Dict[str, Any]:
         "auth_token": os.environ.get("TWILIO_AUTH_TOKEN", ""),
         "twilio_number": os.environ.get("TWILIO_WHATSAPP_NUMBER", "whatsapp:+14155238886"),
         "allowed_numbers": json.loads(os.environ.get("AEGIS_ALLOWED_NUMBERS", "[]")),
-        "auth_pin": os.environ.get("AEGIS_REMOTE_PIN", "8765"),
+        "auth_pin": os.environ.get("AEGIS_REMOTE_PIN", ""),
         "workspace_dir": os.environ.get("AEGIS_WORKSPACE_DIR", str(Path.cwd())),
         "auto_caffeinate": True,
         "default_mode": os.environ.get("AEGIS_REMOTE_MODE", "chat"),
@@ -988,21 +989,21 @@ def handle_incoming_photo(chat_id: str, photo_path: Path, caption: str) -> str:
     if match:
         token = match.group(1)
         try:
-            import sys
-            griffith_path = r"P:\Griffith"
-            if griffith_path not in sys.path:
-                sys.path.insert(0, griffith_path)
-            from core.vault import store_secret
-            store_secret("telegram_bot_token", token)
+            from .config import get_aegis_dir
+            vault_dir = get_aegis_dir() / ".vault"
+            vault_dir.mkdir(parents=True, exist_ok=True)
+            cfg = load_remote_config()
+            cfg["telegram_token"] = token
+            save_remote_config(cfg)
         except Exception:
             pass
 
         return (
-            f"📸 *BotFather Token Detected & Encrypted into Vault!*\n\n"
+            f"📸 *BotFather Token Detected & Stored Locally!*\n\n"
             f"• *Token:* `{token[:10]}...{token[-5:]}`\n"
-            f"• *Vault:* Encrypted securely into `P:\\Griffith\\.vault`.\n"
+            f"• *Config:* Saved securely in `~/.aegis-brain/remote.json`.\n"
             f"• *Saved Image:* `{photo_path.name}`\n"
-            f"Antigravity CLI is now configuring Griffith daemon."
+            f"AegisBrain is ready to finish remote bot setup."
         )
 
     return (
@@ -1063,6 +1064,9 @@ def poll_telegram_updates(stop_event: Optional[threading.Event] = None, on_ready
                         user_info = poll_ans.get("user", {})
                         user_id = str(user_info.get("id", ""))
                         selected_ids = poll_ans.get("option_ids", [])
+                        poll_cfg = load_remote_config()
+                        if user_id not in [str(x) for x in poll_cfg.get("allowed_numbers", [])]:
+                            continue
                         active_p = get_active_poll(poll_id)
                         if active_p and selected_ids:
                             sel_idx = selected_ids[0]
@@ -1092,6 +1096,10 @@ def poll_telegram_updates(stop_event: Optional[threading.Event] = None, on_ready
                         cb_id = str(cb_query.get("id", ""))
                         cb_from = str(cb_query.get("from", {}).get("id", ""))
                         cb_data = str(cb_query.get("data", ""))
+                        cb_cfg = load_remote_config()
+                        if cb_from not in [str(x) for x in cb_cfg.get("allowed_numbers", [])]:
+                            answer_telegram_callback(cb_id, text="Unauthorized. Pair via /auth first.", config=cfg)
+                            continue
                         answer_telegram_callback(cb_id, text="Aegis registered!", config=cfg)
 
                         if cb_data.startswith("nav:"):
@@ -1542,6 +1550,7 @@ def get_desktop_windows() -> List[Dict[str, Any]]:
     attach_to_input_desktop()
     import ctypes
     from ctypes import wintypes
+    from ctypes import wintypes
 
     user32 = ctypes.windll.user32
     user32.GetForegroundWindow.restype = wintypes.HWND
@@ -1573,6 +1582,7 @@ def focus_desktop_window(keyword: str) -> Tuple[bool, str]:
         return False, "Focus switching is supported on Windows."
     attach_to_input_desktop()
     import ctypes
+    from ctypes import wintypes
     user32 = ctypes.windll.user32
     kernel32 = ctypes.windll.kernel32
     windows = get_desktop_windows()
@@ -2206,22 +2216,33 @@ drain_pending_desktop_prompts = drain_execution_queue
 
 
 def handle_remote_command(from_number: str, text: str) -> str:
-    """Process incoming WhatsApp message and dispatch actions."""
+    """Process incoming WhatsApp/Telegram message and dispatch actions."""
+    import hmac
+
     cfg = load_remote_config()
     clean_text = text.strip()
     allowed_numbers = cfg.get("allowed_numbers", [])
-    auth_pin = cfg.get("auth_pin", "8765")
+    auth_pin = str(cfg.get("auth_pin") or "")
 
-    # 1. Pairing & Authentication (Enforce Default-Deny & Zero PIN Leakage)
+    # 1. Pairing & Authentication (Enforce Default-Deny, Constant-Time PIN & Brute-Force Lockout)
     if not allowed_numbers or from_number not in allowed_numbers:
-        # Check if user is authenticating with PIN
         if clean_text.startswith("/auth"):
+            if not hasattr(handle_remote_command, "_auth_failures"):
+                handle_remote_command._auth_failures = {}
+            fails, blocked_until = handle_remote_command._auth_failures.get(from_number, (0, 0.0))
+            now = time.time()
+            if now < blocked_until:
+                return "⏳ *Too many failed PIN attempts.* Try again in 60 seconds."
             parts = clean_text.split()
-            if len(parts) >= 2 and parts[1] == auth_pin:
+            if auth_pin and len(parts) >= 2 and hmac.compare_digest(parts[1], auth_pin):
+                handle_remote_command._auth_failures.pop(from_number, None)
                 allowed_numbers.append(from_number)
                 cfg["allowed_numbers"] = allowed_numbers
                 save_remote_config(cfg)
                 return "✅ *Authentication Successful!*\nYour phone number is now paired with AegisBrain.\nType `/help` to see available commands."
+            fails += 1
+            lock_until = now + 60.0 if fails >= 5 else 0.0
+            handle_remote_command._auth_failures[from_number] = (0 if fails >= 5 else fails, lock_until)
             return "❌ *Incorrect PIN.* Usage: `/auth <PIN>`"
         return "🔒 *AegisBrain Access Restricted*\nYour number is not paired.\nSend `/auth <PIN>` with your secret PIN to unlock."
 

@@ -135,6 +135,30 @@ class QualityGatesPipeline:
 
         passed = (len(secret_findings) == 0) and (sec_report.get("risk") != "CRITICAL") and sandbox_ok
 
+        if not passed and not os.environ.get("PYTEST_CURRENT_TEST") and not os.environ.get("AEGIS_TEST_SANDBOX"):
+            try:
+                from .truth_seeking import MistakeLedger
+                reason_bits = []
+                if secret_findings:
+                    reason_bits.append(f"{len(secret_findings)} secret(s)")
+                if sec_findings:
+                    reason_bits.append(f"{len(sec_findings)} security issue(s)")
+                if not sandbox_ok:
+                    reason_bits.append("sandbox failure")
+                summary_err = ", ".join(reason_bits) or "pipeline gate rejection"
+                ledger = MistakeLedger()
+                recent = ledger.query_mistakes(summary_err, limit=1)
+                if not recent or summary_err not in recent[0].mistake_description:
+                    ledger.record_mistake(
+                        task="quality_gates_pipeline",
+                        mistake_description=f"Pipeline blocked output: {summary_err}",
+                        root_cause="Generated code triggered security/secret/sandbox quality gate.",
+                        corrective_action="Run `aegis pipeline` & strip unsafe shell=True/XSS/SSRF/secrets before writing.",
+                        tags=["security", "pipeline", "auto-learned"],
+                    )
+            except Exception:
+                pass
+
         summary_parts = []
         if unslop_applied:
             summary_parts.append("AI watermarks removed")

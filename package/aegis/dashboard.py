@@ -113,6 +113,12 @@ def get_dashboard_summary() -> Dict[str, Any]:
         feedbacks = [dict(r) for r in feedback_cur.fetchall()]
 
     snapshots = list_snapshots()[:5]
+    skill_sync_state: Dict[str, Any] = {}
+    try:
+        from .skill_sync import get_skill_sync_state
+        skill_sync_state = get_skill_sync_state()
+    except Exception:
+        skill_sync_state = {"bundled_skills": [], "updated_skills": [], "tracked_external_count": 0}
 
     return {
         "benchmarks": {
@@ -123,7 +129,8 @@ def get_dashboard_summary() -> Dict[str, Any]:
         },
         "fallbacks": fallbacks,
         "feedbacks": feedbacks,
-        "recent_snapshots": snapshots
+        "recent_snapshots": snapshots,
+        "skill_sync": skill_sync_state,
     }
 
 
@@ -172,23 +179,35 @@ def format_dashboard_tui() -> str:
 
 def render_dashboard_html() -> str:
     """Render a lightweight, dark-mode Web GUI for AegisBrain."""
+    import html as _html
+
+    def _esc(val: Any) -> str:
+        return _html.escape("" if val is None else str(val), quote=True)
+
     data = get_dashboard_summary()
     b = data["benchmarks"]
 
     snapshots_rows = "".join(
-        f"<tr><td><code>{s.get('snapshot_id')}</code></td><td>{s.get('name')}</td><td>{s.get('reason')}</td><td>{s.get('created_at')}</td><td><button onclick=\"restore('{s.get('snapshot_id')}')\">Rollback</button></td></tr>"
+        f"<tr><td><code>{_esc(s.get('snapshot_id'))}</code></td><td>{_esc(s.get('name'))}</td><td>{_esc(s.get('reason'))}</td><td>{_esc(s.get('created_at'))}</td><td><button data-snap-id=\"{_esc(s.get('snapshot_id'))}\" onclick=\"restore(this.dataset.snapId)\">Rollback</button></td></tr>"
         for s in data["recent_snapshots"]
     ) or "<tr><td colspan='5'>No snapshots recorded.</td></tr>"
 
     feedbacks_rows = "".join(
-        f"<tr><td>{'★' * f.get('rating', 5)}</td><td><b>{f.get('category')}</b></td><td>{f.get('comment')}</td><td>{f.get('created_at')}</td></tr>"
+        f"<tr><td>{'★' * max(0, min(5, int(f.get('rating', 5) or 0)))}</td><td><b>{_esc(f.get('category'))}</b></td><td>{_esc(f.get('comment'))}</td><td>{_esc(f.get('created_at'))}</td></tr>"
         for f in data["feedbacks"]
     ) or "<tr><td colspan='4'>No feedback recorded yet.</td></tr>"
 
     fallbacks_rows = "".join(
-        f"<tr><td><code>{fb.get('tool_requested')}</code></td><td><code>{fb.get('fallback_used')}</code></td><td>{fb.get('reason')}</td><td>{fb.get('created_at')}</td></tr>"
+        f"<tr><td><code>{_esc(fb.get('tool_requested'))}</code></td><td><code>{_esc(fb.get('fallback_used'))}</code></td><td>{_esc(fb.get('reason'))}</td><td>{_esc(fb.get('created_at'))}</td></tr>"
         for fb in data["fallbacks"]
     ) or "<tr><td colspan='4'>Zero tool fallbacks! All native AST tools active.</td></tr>"
+
+    skill_sync_data = data.get("skill_sync") or {}
+    synced_skills_list = skill_sync_data.get("updated_skills") or []
+    skills_sync_rows = "".join(
+        f"<tr><td><code>{_esc(sk.get('name'))}</code></td><td><code>{_esc(sk.get('source'))}</code></td><td>{_esc(str(sk.get('new_ref', ''))[:12])}</td><td>{_esc(sk.get('updated_at'))}</td></tr>"
+        for sk in synced_skills_list[:10]
+    ) or "<tr><td colspan='4'>Bundled &amp; tracked GitHub skills synced automatically.</td></tr>"
 
     html = f"""<!DOCTYPE html>
 <html lang="en">
@@ -282,6 +301,15 @@ def render_dashboard_html() -> str:
     <table>
       <thead><tr><th>Rating</th><th>Category</th><th>Comment</th><th>Date</th></tr></thead>
       <tbody>{feedbacks_rows}</tbody>
+    </table>
+  </div>
+
+  <div class="card" style="margin-top: 24px;">
+    <h2>🔄 Auto-Updated Skills (GitHub Sync)</h2>
+    <p style="color:#8b949e;margin-top:0;">Last checked: {_esc(skill_sync_data.get('last_checked_at') or 'Never')} &bull; Bundled: {len(skill_sync_data.get('bundled_skills') or [])} &bull; Tracked External: {int(skill_sync_data.get('tracked_external_count') or 0)}</p>
+    <table>
+      <thead><tr><th>Skill</th><th>Source</th><th>Ref</th><th>Updated</th></tr></thead>
+      <tbody>{skills_sync_rows}</tbody>
     </table>
   </div>
 

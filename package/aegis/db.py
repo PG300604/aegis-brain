@@ -383,6 +383,7 @@ def search_memories(query: str, limit: int = 10) -> List[Dict[str, Any]]:
     tokens = clean_query.split()
     fts_match = " ".join(f"{t}*" for t in tokens)
 
+    init_db()
     with get_connection() as conn:
         try:
             rows = conn.execute("""

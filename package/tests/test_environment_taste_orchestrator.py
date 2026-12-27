@@ -40,7 +40,7 @@ class TestEnvironmentTasteOrchestrator(unittest.TestCase):
 
     def test_taste_profile(self):
         prof = load_taste_profile()
-        self.assertEqual(prof["user_name"], "Priyanshu")
+        self.assertTrue(isinstance(prof["user_name"], str) and len(prof["user_name"]) > 0)
         self.assertIn("communication", prof)
         self.assertIn("coding_philosophy", prof)
 

@@ -1,6 +1,6 @@
 # Chapter 09: Mobile Remote & Whisper Bridge
 
-This chapter specifies AegisBrain's 24/7 mobile remote control architecture, local speech-to-text voice pipeline, Win32 console injection mechanics, and in-flight session steering via Telegram (`@HHAACLIBot`) and WhatsApp.
+This chapter specifies AegisBrain's 24/7 mobile remote control architecture, local speech-to-text voice pipeline, Win32 console injection mechanics, and in-flight session steering via Telegram Bot and WhatsApp.
 
 ---
 
@@ -10,7 +10,7 @@ AegisBrain enables developers to steer, monitor, and query long-running coding s
 
 ```
     [ Developer's Smartphone ]
-    (Telegram: @HHAACLIBot / WhatsApp)
+    (Telegram Bot / WhatsApp)
                 │
                 │ Voice Note (.oga) or Text Command
                 ▼
@@ -96,7 +96,7 @@ AegisBrain enforces the **Calibrated Vim Execution Protocol**:
 1. **Escape Sequence**: Sends `VK_ESCAPE`, `VK_ESCAPE` to ensure a clean state.
 2. **Insert Mode Transition**: Sends `i` to enter Insert Mode.
 3. **Payload Injection**: Writes the prompt payload character by character into the buffer.
-4. **Insert-Mode Enter Invariant**: **Presses `<Enter>` directly in Insert Mode** without returning to Normal Mode! This prevents the classic "trapped prompt" bug where `<Enter>` is intercepted as a Normal Mode motion key.
+4. **Normal-Mode Safety**: Sends `<Esc><Esc>` before `<Enter>` or `Alt+M` to guarantee deterministic command submission without getting trapped as Normal-Mode motion keys.
 
 ---
 

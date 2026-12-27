@@ -27,26 +27,26 @@ const INSTALL_OPTIONS: InstallSnippet[] = [
   {
     id: "curl",
     label: "curl (macOS/Linux)",
-    command: "curl -fsSL https://aegisbrain.ai/install.sh | bash",
+    command: "curl -sSL https://raw.githubusercontent.com/PG300604/aegis-brain/main/install.sh | bash",
     desc: "One-line automated POSIX installation & background daemon setup",
   },
   {
     id: "powershell",
     label: "PowerShell (Win32)",
-    command: "irm https://aegisbrain.ai/install.ps1 | iex",
-    desc: "Configures Win32 daemon, scheduled task keepalive & Whisper engine",
+    command: "irm https://raw.githubusercontent.com/PG300604/aegis-brain/main/install.ps1 | iex",
+    desc: "Configures Win32 daemon, scheduled task keepalive & CLI shims",
   },
   {
     id: "uv",
     label: "uv (Fast Python)",
-    command: "uv tool install aegisbrain",
+    command: 'uv tool install "git+https://github.com/PG300604/aegis-brain.git#subdirectory=package"',
     desc: "Isolated global binary installation via astral-sh/uv",
   },
   {
     id: "pip",
     label: "pip",
-    command: "pip install aegisbrain",
-    desc: "Standard Python package installation into active virtualenv",
+    command: 'pip install "git+https://github.com/PG300604/aegis-brain.git#subdirectory=package"',
+    desc: "Standard Python package installation directly from GitHub",
   },
 ];
 
@@ -194,7 +194,7 @@ export default function MobileExperience() {
       <header className="relative z-10 flex flex-col items-center text-center mb-6">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#00F0FF]/30 bg-[#00F0FF]/10 text-[#00F0FF] text-[11px] font-mono tracking-wider uppercase mb-3 shadow-[0_0_15px_rgba(0,240,255,0.25)]">
           <span className="w-1.5 h-1.5 rounded-full bg-[#00F0FF] animate-pulse" />
-          AegisBrain v2.4 • Autonomous OS
+          AegisBrain v2.6 • Autonomous OS
         </div>
         <h1 className="text-3xl font-extrabold tracking-tight text-white mb-2">
           Autonomous Coding <br />
@@ -408,7 +408,7 @@ export default function MobileExperience() {
         </button>
 
         <a
-          href="https://github.com/aegisbrain/aegis-brain"
+          href="https://github.com/PG300604/aegis-brain"
           target="_blank"
           rel="noopener noreferrer"
           className="flex flex-col items-center gap-1 text-[10px] font-mono font-medium text-[#CBD5E1] hover:text-[#00F0FF] transition-colors"

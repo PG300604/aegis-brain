@@ -190,7 +190,7 @@ export default function Home() {
             </a>
             <span className="text-black/30">|</span>
             <a
-              href="https://github.com/PG300604/aegis-brain/wiki"
+              href="https://github.com/PG300604/aegis-brain/blob/main/docs/wiki/00-index.md"
               target="_blank"
               rel="noopener noreferrer"
               className="hover:text-[#B91C1C] transition-colors"
@@ -535,7 +535,7 @@ export default function Home() {
               </div>
             </div>
             <div className="comic-stamp-emerald px-4 py-2 font-mono text-xs">
-              286/286 PYTEST TESTS PASSING • 100% CLEAN
+              308/308 PYTEST TESTS PASSING • 100% CLEAN
             </div>
           </motion.div>
         </div>

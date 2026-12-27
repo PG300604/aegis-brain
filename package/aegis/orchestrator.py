@@ -1,10 +1,10 @@
 """Manager-Worker Hierarchical Orchestrator & Knowledge Distillation Bridge.
 
 Implements the Boss-Worker hierarchical agent architecture:
-- Frontier Manager (Gemini 3.8 Flash High / Claude 3.7 / GPT-6): Sets architectural invariants,
+- Frontier Manager (Gemini Hydrogen / Helium, Claude, Codex): Sets architectural invariants,
   surgically reviews worker outputs, enforces Karpathy simplicity, and preserves senior-engineer quality.
-- Local Worker (Qwen 2.5 Coder 7B/1.5B via Ollama or FreeToken MoE on port 8000): Synthesizes code
-  locally on-device, preserving privacy and eliminating 70-80% of cloud token costs.
+- Local Worker (Hermes Agent, OpenCode, Qwen 2.5 Coder via Ollama): Synthesizes code
+  locally or via zero-cost worker CLIs, eliminating 70-90% of cloud token costs.
 - Continuous Distillation: Automatically records failed attempts and manager critiques in SQLite
   (`distillation_trajectories`), enabling local models to evolve and passing learnings to new models.
 """
@@ -141,6 +141,80 @@ def find_gemini_executable() -> Optional[str]:
 _worker_lock = threading.Lock()
 
 
+def _build_cli_command(bin_path: str, args: list) -> list:
+    """Build cross-platform command handling Windows .cmd/.bat/.ps1 shims safely."""
+    low = bin_path.lower()
+    if os.name == "nt":
+        if low.endswith(".ps1"):
+            return ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", bin_path, *args]
+        if low.endswith(".cmd") or low.endswith(".bat"):
+            return ["cmd", "/c", bin_path, *args]
+    return [bin_path, *args]
+
+
+def _clean_hermes_output(raw_out: str) -> str:
+    """Strip Hermes TUI banners/spinners while preserving code/answer."""
+    lines = raw_out.strip().splitlines()
+    clean_lines = []
+    for line in lines:
+        if (
+            "Query:" in line
+            or "Initializing agent" in line
+            or "Switched to fallback" in line
+            or "╭─" in line
+            or "╰─" in line
+        ):
+            continue
+        if "Resume this session with" in line:
+            break
+        clean_lines.append(line)
+    return "\n".join(clean_lines).strip()
+
+
+def _run_hermes_cli(hermes_bin: str, prompt: str, timeout: int = 120) -> Optional[str]:
+    """Invoke Hermes CLI cleanly with quiet/tool flags, falling back to basic -q if older CLI."""
+    for extra in (["-Q", "--source", "tool"], []):
+        cmd = _build_cli_command(hermes_bin, ["chat", "-q", prompt, *extra])
+        try:
+            res = subprocess.run(
+                cmd,
+                stdin=subprocess.DEVNULL,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=timeout,
+            )
+            if res.returncode == 0 and res.stdout.strip():
+                cleaned = _clean_hermes_output(res.stdout)
+                if cleaned:
+                    return cleaned
+        except Exception:
+            continue
+    return None
+
+
+def _run_opencode_cli(opencode_bin: str, prompt: str, timeout: int = 120) -> Optional[str]:
+    """Invoke OpenCode CLI non-interactively using `opencode run`, with `--prompt` fallback."""
+    for subargs in (["run", "--archived", "--auto", prompt], ["run", prompt], ["--prompt", prompt]):
+        cmd = _build_cli_command(opencode_bin, subargs)
+        try:
+            res = subprocess.run(
+                cmd,
+                stdin=subprocess.DEVNULL,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=timeout,
+            )
+            if res.returncode == 0 and res.stdout.strip():
+                return res.stdout.strip()
+        except Exception:
+            continue
+    return None
+
+
 def call_local_worker(
     prompt: str,
     model: str = "qwen2.5-coder:7b",
@@ -158,7 +232,7 @@ def call_local_worker(
         claude_bin = find_claude_executable()
         if claude_bin and _worker_lock.acquire(timeout=1.0):
             try:
-                cmd = [claude_bin, "-p", prompt]
+                cmd = _build_cli_command(claude_bin, ["-p", prompt])
                 res = subprocess.run(
                     cmd,
                     stdin=subprocess.DEVNULL,
@@ -166,7 +240,7 @@ def call_local_worker(
                     text=True,
                     encoding="utf-8",
                     errors="replace",
-                    timeout=60,
+                    timeout=90,
                 )
                 if res.returncode == 0 and res.stdout.strip():
                     return True, res.stdout.strip()
@@ -183,7 +257,7 @@ def call_local_worker(
         codex_bin = find_codex_executable()
         if codex_bin and _worker_lock.acquire(timeout=1.0):
             try:
-                cmd = [codex_bin, "exec", prompt]
+                cmd = _build_cli_command(codex_bin, ["exec", prompt])
                 res = subprocess.run(
                     cmd,
                     stdin=subprocess.DEVNULL,
@@ -191,7 +265,7 @@ def call_local_worker(
                     text=True,
                     encoding="utf-8",
                     errors="replace",
-                    timeout=60,
+                    timeout=90,
                 )
                 if res.returncode == 0 and res.stdout.strip():
                     return True, res.stdout.strip()
@@ -208,31 +282,9 @@ def call_local_worker(
         hermes_bin = find_hermes_executable()
         if hermes_bin and _worker_lock.acquire(timeout=1.0):
             try:
-                cmd = [hermes_bin, "chat", "-q", prompt]
-                res = subprocess.run(
-                    cmd,
-                    stdin=subprocess.DEVNULL,
-                    capture_output=True,
-                    text=True,
-                    encoding="utf-8",
-                    errors="replace",
-                    timeout=60,
-                )
-                if res.returncode == 0 and res.stdout.strip():
-                    raw_out = res.stdout.strip()
-                    lines = raw_out.splitlines()
-                    clean_lines = []
-                    for line in lines:
-                        if "Query:" in line or "Initializing agent" in line or "Switched to fallback" in line or "╭─" in line or "╰─" in line:
-                            continue
-                        if "Resume this session with" in line:
-                            break
-                        clean_lines.append(line)
-                    clean_resp = "\n".join(clean_lines).strip()
-                    if clean_resp:
-                        return True, clean_resp
-            except Exception:
-                pass
+                out = _run_hermes_cli(hermes_bin, prompt)
+                if out:
+                    return True, out
             finally:
                 try:
                     _worker_lock.release()
@@ -244,24 +296,9 @@ def call_local_worker(
         opencode_bin = find_opencode_executable()
         if opencode_bin and _worker_lock.acquire(timeout=1.0):
             try:
-                cmd = (
-                    ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", opencode_bin, "--prompt", prompt]
-                    if opencode_bin.endswith(".ps1")
-                    else [opencode_bin, "--prompt", prompt]
-                )
-                res = subprocess.run(
-                    cmd,
-                    stdin=subprocess.DEVNULL,
-                    capture_output=True,
-                    text=True,
-                    encoding="utf-8",
-                    errors="replace",
-                    timeout=60,
-                )
-                if res.returncode == 0 and res.stdout.strip():
-                    return True, res.stdout.strip()
-            except Exception:
-                pass
+                out = _run_opencode_cli(opencode_bin, prompt)
+                if out:
+                    return True, out
             finally:
                 try:
                     _worker_lock.release()
@@ -273,7 +310,7 @@ def call_local_worker(
         gemini_bin = find_gemini_executable()
         if gemini_bin and _worker_lock.acquire(timeout=1.0):
             try:
-                cmd = [gemini_bin, "-p", prompt]
+                cmd = _build_cli_command(gemini_bin, ["-p", prompt])
                 res = subprocess.run(
                     cmd,
                     stdin=subprocess.DEVNULL,
@@ -281,7 +318,7 @@ def call_local_worker(
                     text=True,
                     encoding="utf-8",
                     errors="replace",
-                    timeout=60,
+                    timeout=90,
                 )
                 if res.returncode == 0 and res.stdout.strip():
                     return True, res.stdout.strip()
@@ -315,28 +352,13 @@ def call_local_worker(
     except Exception:
         pass
 
-    # 6. Fallback Cascading (Hermes -> OpenCode -> Claude -> Codex)
+    # 7. Fallback Cascading (Hermes -> OpenCode -> Claude -> Codex)
     hermes_bin = find_hermes_executable()
     if hermes_bin and _worker_lock.acquire(timeout=1.0):
         try:
-            cmd = [hermes_bin, "chat", "-q", prompt]
-            res = subprocess.run(
-                cmd,
-                stdin=subprocess.DEVNULL,
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                timeout=60,
-            )
-            if res.returncode == 0 and res.stdout.strip():
-                lines = res.stdout.strip().splitlines()
-                clean = [l for l in lines if not ("Query:" in l or "Initializing agent" in l or "Switched to fallback" in l or "╭─" in l or "╰─" in l)]
-                clean_text = "\n".join(clean).strip()
-                if clean_text:
-                    return True, clean_text
-        except Exception:
-            pass
+            out = _run_hermes_cli(hermes_bin, prompt)
+            if out:
+                return True, out
         finally:
             try:
                 _worker_lock.release()
@@ -346,24 +368,9 @@ def call_local_worker(
     opencode_bin = find_opencode_executable()
     if opencode_bin and _worker_lock.acquire(timeout=1.0):
         try:
-            cmd = (
-                ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", opencode_bin, "--prompt", prompt]
-                if opencode_bin.endswith(".ps1")
-                else [opencode_bin, "--prompt", prompt]
-            )
-            res = subprocess.run(
-                cmd,
-                stdin=subprocess.DEVNULL,
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                timeout=60,
-            )
-            if res.returncode == 0 and res.stdout.strip():
-                return True, res.stdout.strip()
-        except Exception:
-            pass
+            out = _run_opencode_cli(opencode_bin, prompt)
+            if out:
+                return True, out
         finally:
             try:
                 _worker_lock.release()
@@ -390,7 +397,7 @@ def run_manager_worker_pipeline(
     taste = load_taste_profile()
     hw = get_hardware_status()
     
-    manager_model = gov_cfg.get("manager_model", "gemini-3.8-flash-high")
+    manager_model = gov_cfg.get("manager_model", "gemini-hydrogen-high")
     active_worker = get_active_worker_model()
     tier, _, _ = recommend_model_tier(hw["avail_ram_gb"])
 

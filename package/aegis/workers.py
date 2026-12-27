@@ -744,6 +744,20 @@ def run_fast_test(scoped_path: Optional[str] = None) -> Dict[str, Any]:
     elapsed_ms = (time.perf_counter() - start_time) * 1000
     overall_status = "pass" if (ast_valid and pytest_passed) else "fail"
 
+    if overall_status == "fail" and not os.environ.get("PYTEST_CURRENT_TEST") and not os.environ.get("AEGIS_TEST_SANDBOX"):
+        try:
+            from .truth_seeking import MistakeLedger
+            err_msg = ast_msg if not ast_valid else (pytest_output[:160] or "pytest failure")
+            MistakeLedger().record_mistake(
+                task=f"test:{target_file.name}",
+                mistake_description=f"Fast test failed on {target_file.name}: {err_msg}",
+                root_cause="Syntax or unit test regression detected during fast-path validation.",
+                corrective_action=f"Fix failing check on {target_file.name} and verify with `aegis test` before finishing.",
+                tags=["testing", "auto-learned"],
+            )
+        except Exception:
+            pass
+
     return {
         "status": overall_status,
         "ast_valid": ast_valid,

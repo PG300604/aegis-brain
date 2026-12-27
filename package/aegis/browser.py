@@ -54,12 +54,96 @@ def clean_html_to_markdown(raw_html: str, max_chars: int = 6000) -> str:
     return text
 
 
+def _validate_public_http_url(url: str) -> Optional[str]:
+    """Validate URL uses http/https and does not target local/private/metadata networks."""
+    import ipaddress
+    import socket
+    import urllib.parse
+
+    parsed = urllib.parse.urlparse(url.strip())
+    if parsed.scheme.lower() not in ("http", "https"):
+        return f"Blocked unsafe URL scheme '{parsed.scheme}': only http/https allowed."
+    host = (parsed.hostname or "").strip().lower()
+    if not host:
+        return "Invalid URL: missing hostname."
+    if host in ("localhost", "localhost.localdomain", "metadata.google.internal") or host.endswith((".local", ".internal")):
+        return f"Blocked internal/local host: {host}"
+
+    def _is_restricted_ip(ip_str: str) -> bool:
+        try:
+            ip = ipaddress.ip_address(ip_str.split("%")[0])
+            return (
+                ip.is_private
+                or ip.is_loopback
+                or ip.is_link_local
+                or ip.is_multicast
+                or ip.is_reserved
+                or ip.is_unspecified
+            )
+        except ValueError:
+            return False
+
+    def _parse_noncanonical_ipv4(raw_host: str) -> Optional[str]:
+        """Convert decimal/octal/hex/short IPv4 forms (e.g. 2130706433, 127.1, 0177.0.0.1) to canonical IPv4."""
+        parts = raw_host.split(".")
+        if not (1 <= len(parts) <= 4):
+            return None
+        try:
+            vals = []
+            for part in parts:
+                if not part:
+                    return None
+                p_low = part.lower()
+                if p_low.startswith(("0x", "0o", "0b")):
+                    vals.append(int(part, 0))
+                elif part.startswith("0") and len(part) > 1 and all(c in "01234567" for c in part):
+                    vals.append(int(part, 8))
+                else:
+                    vals.append(int(part, 10))
+        except ValueError:
+            return None
+        if len(vals) == 1:
+            n = vals[0]
+            if 0 <= n <= 0xFFFFFFFF:
+                return str(ipaddress.IPv4Address(n))
+            return None
+        if any(v < 0 for v in vals):
+            return None
+        if any(v > 255 for v in vals[:-1]):
+            return None
+        tail_max = (1 << (8 * (5 - len(vals)))) - 1
+        if vals[-1] > tail_max:
+            return None
+        combined = 0
+        for idx, v in enumerate(vals[:-1]):
+            combined |= v << (8 * (3 - idx))
+        combined |= vals[-1]
+        return str(ipaddress.IPv4Address(combined))
+
+    canonical_ip = _parse_noncanonical_ipv4(host)
+    if _is_restricted_ip(host) or (canonical_ip and _is_restricted_ip(canonical_ip)):
+        return f"Blocked private/loopback/metadata IP: {host}"
+
+    try:
+        for _, _, _, _, sockaddr in socket.getaddrinfo(host, None):
+            if sockaddr and _is_restricted_ip(sockaddr[0]):
+                return f"Blocked DNS resolution to restricted IP for host: {host}"
+    except OSError:
+        # Leave unreachable external hosts to urlopen error handling
+        pass
+    return None
+
+
 def fetch_url_content(url: str, timeout: float = 8.0, max_chars: int = 6000) -> Tuple[bool, str]:
     """Fetch and distill a web page into compact token-efficient markdown."""
     # Special handling for raw GitHub URLs
     if "github.com" in url and "/blob/" in url:
         raw_url = url.replace("github.com", "raw.githubusercontent.com").replace("/blob/", "/")
         url = raw_url
+
+    err = _validate_public_http_url(url)
+    if err:
+        return False, f"[SSRF Guard] {err}"
 
     req = urllib.request.Request(
         url,

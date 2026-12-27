@@ -241,3 +241,21 @@ Executes graceful session termination: creates a restore-point snapshot, compile
 - **Options**:
   - `--summary <TEXT>`: Executive summary of accomplishments.
 - **Example**: `aegis bye --summary "Completed 3-Tier Multi-Agent Wiki Portal"`
+
+---
+
+## 9. Updates, Cross-CLI Sync & Skill Maintenance
+
+### `aegis init`
+Initializes `brain.db`, creates a safety snapshot, syncs directives/skills across installed CLIs, and compiles initial `ACTIVE_CONTEXT.md`.
+
+### `aegis sync`
+Synchronizes Fast-Path / Orchestrated directives and bundled skills across all detected CLIs (Antigravity, Gemini CLI, Claude Code, OpenCode, Hermes, Codex, Cursor, Windsurf, Aider) without overwriting custom user rules.
+
+### `aegis skills` (`status` / `check` / `update`)
+Checks and auto-updates bundled and GitHub-tracked skills from `PG300604/aegis-brain` and `.skills_manifest.json`, gating every skill through `evaluate_skill_security()` before CLI projection.
+- **Options**: `--force`, `--json`
+
+### `aegis update` (alias: `upgrade`)
+Checks GitHub (`PG300604/aegis-brain`) for newer releases, upgrades while preserving `~/.aegis-brain/brain.db`, re-syncs all installed CLIs, and purges legacy author seeds.
+- **Options**: `--check`, `--auto on|off|status`, `--yes`, `--json`

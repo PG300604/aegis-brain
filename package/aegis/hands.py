@@ -284,6 +284,23 @@ def _inspect_with_lightweight_dom(
     start_time: float,
 ) -> HandsInspectionResult:
     """Perform lightweight HTTP + HTMLParser inspection using pure standard library."""
+    import urllib.parse
+
+    parsed = urllib.parse.urlparse(url.strip())
+    host = (parsed.hostname or "").lower()
+    if parsed.scheme.lower() not in ("http", "https") or host in ("169.254.169.254", "metadata.google.internal"):
+        return HandsInspectionResult(
+            url=url,
+            status_code=400,
+            title="Blocked URL",
+            interactive_elements=[],
+            console_errors=[f"Blocked disallowed URL scheme or metadata host: {url}"],
+            screenshot_path=None,
+            is_live=False,
+            driver_used="urllib",
+            latency_ms=(time.perf_counter() - start_time) * 1000,
+        )
+
     req = urllib.request.Request(
         url,
         headers={

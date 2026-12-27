@@ -123,7 +123,7 @@ const jsonLdGraph = {
       applicationCategory: "DeveloperApplication",
       description:
         "Autonomous 24/7 Multi-Tier Agent Engine & Sub-Second Neural Memory for AI coding assistants.",
-      softwareVersion: "0.4.0",
+      softwareVersion: "2.6.0",
       offers: {
         "@type": "Offer",
         price: "0",
@@ -141,7 +141,7 @@ const jsonLdGraph = {
         "Hierarchical 3-tier multi-agent token arbitrage (95%+ cost reduction)",
         "24/7 background daemon with Windows Scheduled Task keepalive",
         "Remote Telegram CLI operations with /type keystroke injection",
-        "Whisper 25-second audio chunking shield for long voice instructions",
+        "Whisper 30-second audio chunking shield for long voice instructions",
         "4-decision quality architecture gate with automated coaching loop",
       ],
     },
@@ -195,7 +195,7 @@ const jsonLdGraph = {
           name: "What is the Whisper Chunking Shield in Telegram operations?",
           acceptedAnswer: {
             "@type": "Answer",
-            text: "Voice messages sent to the Aegis Telegram bot longer than 25 seconds are automatically sliced into 25-second overlapping audio segments via FFmpeg before local Whisper model processing, preventing GPU OOM errors and ensuring zero dropped voice instructions.",
+            text: "Voice messages sent to the Aegis Telegram bot longer than 30 seconds are automatically split into 30-second audio segments via FFmpeg before local Whisper model processing, preventing GPU OOM errors and ensuring zero dropped voice instructions.",
           },
         },
         {

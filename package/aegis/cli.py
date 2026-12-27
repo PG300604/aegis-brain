@@ -73,15 +73,21 @@ def main() -> None:
     daemon_parser.add_argument("--interval", type=int, default=300, help="Watchdog interval seconds (default: 300)")
 
     # status
-    subparsers.add_parser("status", help="Show AegisBrain system status")
+    status_parser = subparsers.add_parser("status", help="Show AegisBrain system status")
+    status_parser.add_argument("--detailed", action="store_true", help="Include detailed skill & CLI sync diagnostics")
+    status_parser.add_argument("--json", action="store_true", help="Output machine-readable JSON")
 
-    # mode
+    # mode / stealth
     mode_parser = subparsers.add_parser("mode", help="Get or set public/private storage mode")
     mode_parser.add_argument("target", nargs="?", choices=["public", "private"], help="Target mode to switch to")
+
+    stealth_parser = subparsers.add_parser("stealth", help="Toggle ephemeral private mode (on/off/status)")
+    stealth_parser.add_argument("state", nargs="?", choices=["on", "off", "status"], default="status", help="Enable/disable stealth (private) mode")
 
     # bootstrap
     boot_parser = subparsers.add_parser("bootstrap", help="Compile and display active context for an agent")
     boot_parser.add_argument("--workspace", "-w", type=Path, default=None, help="Workspace path to inspect")
+    boot_parser.add_argument("--json", action="store_true", help="Output machine-readable JSON")
 
     # search
     search_parser = subparsers.add_parser("search", help="Sub-millisecond FTS5 search across architectural memories")
@@ -93,7 +99,7 @@ def main() -> None:
     recall_parser.add_argument("query", nargs="?", default=None, help="Optional search query keyword")
     recall_parser.add_argument("--limit", "-n", type=int, default=5, help="Max results (default: 5)")
 
-    # decision
+    # decision / remember
     dec_parser = subparsers.add_parser("decision", help="Record an architectural decision")
     dec_parser.add_argument("--category", "-c", default="GENERAL", help="Decision category")
     dec_parser.add_argument("--title", "-t", required=True, help="Decision title")
@@ -101,8 +107,39 @@ def main() -> None:
     dec_parser.add_argument("--rationale", "-r", default="", help="Rationale")
     dec_parser.add_argument("--tags", nargs="*", default=[], help="Tags")
 
+    remem_parser = subparsers.add_parser("remember", help="Quickly store a convention or technical decision into memory")
+    remem_parser.add_argument("text", nargs="+", help="Decision or rule text to remember")
+    remem_parser.add_argument("--category", "-c", default="GENERAL", help="Decision category")
+
+    # init / sync / skills
+    init_parser = subparsers.add_parser("init", help="Initialize AegisBrain database, snapshot, and cross-CLI hooks in current workspace")
+    init_parser.add_argument("--workspace", "-w", type=Path, default=None, help="Target workspace path")
+
+    subparsers.add_parser("sync", help="Synchronize directives and bundled skills across all detected CLIs (Antigravity, Gemini CLI, Claude Code, OpenCode, Hermes, Codex)")
+
+    skills_parser = subparsers.add_parser("skills", help="Auto-update and inspect GitHub-tracked skills across all installed CLIs")
+    skills_parser.add_argument("action", nargs="?", choices=["update", "check", "status"], default="status", help="Action: update, check, or status")
+    skills_parser.add_argument("--force", "-f", action="store_true", help="Force network check bypassing cache TTL")
+    skills_parser.add_argument("--json", action="store_true", help="Output machine-readable JSON")
+
     # seed
-    subparsers.add_parser("seed", help="Seed default project memories (Spring AI PR #7308, etc.)")
+    subparsers.add_parser("seed", help="Seed privacy-safe baseline AegisBrain memories")
+
+    # update (Check or apply GitHub updates)
+    upd_parser = subparsers.add_parser(
+        "update",
+        aliases=["upgrade"],
+        help="Check GitHub for new AegisBrain updates or upgrade directly while preserving local data",
+    )
+    upd_parser.add_argument("--check", action="store_true", help="Only check for updates without installing")
+    upd_parser.add_argument("--auto", choices=["on", "off", "status"], default=None, help="Configure automatic background GitHub updates")
+    upd_parser.add_argument("-y", "--yes", action="store_true", help="Apply update without confirmation prompt")
+    upd_parser.add_argument("--json", action="store_true", help="Output machine-readable JSON")
+
+    # privacy (Clean leaked legacy author seeds / inspect privacy)
+    priv_parser = subparsers.add_parser("privacy", help="Manage local privacy hygiene")
+    priv_sub = priv_parser.add_subparsers(dest="privacy_action")
+    priv_sub.add_parser("clean", help="Purge legacy author-seeded PRs/decisions from local brain.db")
 
     # poll
     subparsers.add_parser("poll", help="Run immediate watchdog sweep on tracked PRs")
@@ -149,8 +186,8 @@ def main() -> None:
 
     # caffeinate (anti-sleep wake-lock)
     caff_parser = subparsers.add_parser("caffeinate", help="Prevent system sleep while agents run")
-    caff_parser.add_argument("state", nargs="?", choices=["on", "off", "status", "sleep", "shutdown", "lock"], default="status", help="Turn caffeinate on/off, inspect status, or trigger lock/sleep/shutdown")
-    caff_parser.add_argument("--display", "-d", action="store_true", help="Also prevent display from turning off")
+    caff_parser.add_argument("state", nargs="?", choices=["on", "off", "enable", "disable", "status", "sleep", "shutdown", "lock"], default="status", help="Turn caffeinate on/off, inspect status, or trigger lock/sleep/shutdown")
+    caff_parser.add_argument("--display", "--keep-display", "-d", action="store_true", help="Also prevent display from turning off")
 
     # lock
     subparsers.add_parser("lock", help="Instantly lock screen (AI agents keep running in background)")
@@ -160,10 +197,11 @@ def main() -> None:
     type_parser.add_argument("text", help="Text or prompt to type")
     type_parser.add_argument("--no-enter", action="store_true", help="Do not press Enter after typing")
 
-    # remote (WhatsApp remote bridge)
-    rem_parser = subparsers.add_parser("remote", help="Manage WhatsApp remote control and agent execution bridge")
+    # remote (WhatsApp / Telegram remote bridge)
+    rem_parser = subparsers.add_parser("remote", help="Manage Telegram/WhatsApp remote control and agent execution bridge")
     rem_parser.add_argument("action", nargs="?", choices=["start", "setup", "status", "test"], default="status", help="Start session, run setup wizard, view status, or send test ping")
     rem_parser.add_argument("--message", "-m", default=None, help="Custom test message string for 'test' action")
+    rem_parser.add_argument("--service", choices=["telegram", "whatsapp"], default=None, help="Target messaging provider")
 
     # media (OpenHiggsfield AI generation bridge)
     media_parser = subparsers.add_parser("media", help="Generate AI image/video assets via OpenHiggsfield bridge")
@@ -287,8 +325,9 @@ def main() -> None:
     nav_parser.add_argument("page", nargs="?", type=int, default=1, help="Page number to inspect (default: 1)")
 
     # snapshot (Restore point creation & inspection)
-    snap_parser = subparsers.add_parser("snapshot", aliases=["snapshots"], help="Create or list agent configuration restore points")
-    snap_parser.add_argument("action", nargs="?", choices=["create", "list"], default="list", help="Action (create/list)")
+    snap_parser = subparsers.add_parser("snapshot", aliases=["snapshots"], help="Create, list, or restore agent configuration restore points")
+    snap_parser.add_argument("action", nargs="?", choices=["create", "list", "restore"], default="list", help="Action (create/list/restore)")
+    snap_parser.add_argument("snapshot_id", nargs="?", default=None, help="Snapshot ID when using 'snapshot restore <id>'")
     snap_parser.add_argument("--name", "-n", default=None, help="Optional friendly name for the snapshot")
     snap_parser.add_argument("--reason", "-r", default="manual", help="Reason for creating snapshot")
     snap_parser.add_argument("--all", "-a", action="store_true", help="Display all snapshots without pagination/limit")
@@ -316,11 +355,13 @@ def main() -> None:
     pipe_parser = subparsers.add_parser("pipeline", help="Execute 4-stage post-processing quality gates on code output")
     pipe_parser.add_argument("target", help="Code string or file path to evaluate")
     pipe_parser.add_argument("--sandbox", "-s", action="store_true", help="Execute candidate in ephemeral sandbox")
+    pipe_parser.add_argument("--fix", action="store_true", help="Write unslop-cleaned code back to target file")
 
     # dashboard (Feedback, Benchmarks & GUI Dashboard)
     dash_parser = subparsers.add_parser("dashboard", help="Display AegisBrain benchmarks, feedbacks, and Web GUI")
     dash_parser.add_argument("--tui", action="store_true", help="Render ANSI terminal UI")
     dash_parser.add_argument("--open", "-o", action="store_true", help="Open Web GUI in default browser")
+    dash_parser.add_argument("--port", type=int, default=DEFAULT_PORT, help="Daemon HTTP port for dashboard (default: 8765)")
 
     # feedback (Submit critique and ratings to memory)
     feed_parser = subparsers.add_parser("feedback", help="Submit rating and critique to Aegis memory for continuous evolution")
@@ -647,14 +688,28 @@ def main() -> None:
         run_daemon(host=args.host, port=args.port, watchdog_interval=args.interval)
 
     elif args.command == "hook":
-        # Zero-latency shell integration hook
         target_shell = getattr(args, "shell", "powershell")
         if target_shell == "powershell":
-            print("# AegisBrain PowerShell integration hook active")
+            print(
+                "# AegisBrain PowerShell Hook\n"
+                "function Invoke-AegisHook { if (Get-Command aegis -ErrorAction SilentlyContinue) { aegis bootstrap | Out-Null } }\n"
+                "if (Get-Command Set-PSReadLineKeyHandler -ErrorAction SilentlyContinue) {\n"
+                "  Set-PSReadLineKeyHandler -Chord 'Ctrl+Alt+b' -ScriptBlock { aegis bootstrap }\n"
+                "}\n"
+                "Invoke-AegisHook"
+            )
         elif target_shell in ("bash", "zsh"):
-            print("# AegisBrain POSIX integration hook active")
+            print(
+                "# AegisBrain POSIX Hook\n"
+                "aegis_prompt_sync() { command -v aegis >/dev/null 2>&1 && aegis bootstrap >/dev/null 2>&1 || true; }\n"
+                "export AEGIS_HOOK_ACTIVE=1"
+            )
         elif target_shell == "fish":
-            print("# AegisBrain Fish integration hook active")
+            print(
+                "# AegisBrain Fish Hook\n"
+                "function aegis_prompt_sync; command -q aegis; and aegis bootstrap >/dev/null 2>&1; end\n"
+                "set -gx AEGIS_HOOK_ACTIVE 1"
+            )
         return
 
     elif args.command == "status":
@@ -665,6 +720,20 @@ def main() -> None:
         decisions = get_recent_decisions(limit=100)
         running = is_daemon_running()
         auto_enabled = is_autostart_enabled()
+
+        if getattr(args, "json", False):
+            import json
+            print(json.dumps({
+                "daemon_running": running,
+                "autostart_enabled": auto_enabled,
+                "mode": mode,
+                "caffeinate": get_caffeinate_status(),
+                "decisions_count": len(decisions),
+                "tracked_prs_count": len(prs),
+                "watched_repos_count": len(get_tracked_repos()),
+                "active_alerts_count": len(alerts),
+            }, indent=2))
+            return
 
         print("=== AegisBrain Status ===")
         print(f"Daemon:        {'RUNNING (http://127.0.0.1:8765)' if running else 'STOPPED'}")
@@ -686,6 +755,19 @@ def main() -> None:
         print(f"Active Alerts: {len(alerts)}")
         for a in alerts:
             print(f"  - [{a['category']}] {a['message']}")
+        if getattr(args, "detailed", False):
+            try:
+                from .cli_sync import detect_installed_clis
+                detected = [k for k, v in detect_installed_clis().items() if v.get("installed")]
+                print(f"Detected CLIs: {', '.join(detected) if detected else 'none'}")
+            except Exception:
+                pass
+            try:
+                from .skill_sync import get_skill_sync_state
+                st = get_skill_sync_state()
+                print(f"Skill Sync:    {len(st.get('bundled_skills', []))} bundled, {st.get('tracked_external_count', 0)} external tracked (last: {st.get('last_checked_at') or 'never'})")
+            except Exception:
+                pass
 
     elif args.command == "mode":
         if args.target:
@@ -694,9 +776,24 @@ def main() -> None:
         else:
             print(f"[AegisBrain] Current mode: {get_current_mode().upper()}")
 
+    elif args.command == "stealth":
+        if args.state == "on":
+            set_current_mode("private")
+            print("[AegisBrain] Stealth (PRIVATE) mode enabled.")
+        elif args.state == "off":
+            set_current_mode("public")
+            print("[AegisBrain] Stealth mode disabled (PUBLIC mode active).")
+        else:
+            cur = get_current_mode()
+            print(f"[AegisBrain] Stealth mode: {'ON (PRIVATE)' if cur == 'private' else 'OFF (PUBLIC)'}")
+
     elif args.command == "bootstrap":
         ctx = generate_active_context(args.workspace)
-        print(ctx)
+        if getattr(args, "json", False):
+            import json
+            print(json.dumps({"active_context": ctx, "estimated_tokens": max(1, len(ctx) // 4)}, indent=2))
+        else:
+            print(ctx)
 
     elif args.command == "search":
         results = search_memories(args.query, limit=args.limit)
@@ -744,6 +841,63 @@ def main() -> None:
             print(f"[AegisBrain] Decision recorded with ID: {row_id}")
         else:
             print("[AegisBrain] Bypassed (system is in PRIVATE mode)")
+
+    elif args.command == "remember":
+        text_val = " ".join(args.text).strip()
+        title_val = text_val[:72]
+        row_id = record_decision(
+            category=args.category,
+            title=title_val,
+            decision=text_val,
+            rationale="Recorded via `aegis remember`",
+            tags=["remember"],
+        )
+        if row_id:
+            print(f"[AegisBrain] Remembered (ID: {row_id}): {title_val}")
+        else:
+            print("[AegisBrain] Bypassed (system is in PRIVATE mode)")
+
+    elif args.command == "init":
+        from .snapshot import create_snapshot
+        init_db()
+        seed_initial_knowledge()
+        snap = create_snapshot(name="workspace_init", reason="aegis init")
+        synced_clis: list[str] = []
+        try:
+            from .cli_sync import sync_all_cli_agents
+            synced_clis = sync_all_cli_agents(configure_directives=True).get("detected", [])
+        except Exception:
+            pass
+        try:
+            from .skill_sync import sync_skills_from_github
+            sync_skills_from_github(force=False)
+        except Exception:
+            pass
+        ctx = generate_active_context(getattr(args, "workspace", None))
+        print(f"[AegisBrain] Initialized workspace | Snapshot: {snap['snapshot_id']} | CLIs: {', '.join(synced_clis) or 'default'}")
+        print(ctx)
+
+    elif args.command == "sync":
+        from .cli_sync import sync_all_cli_agents
+        from .skill_sync import sync_skills_from_github
+        cli_res = sync_all_cli_agents(configure_directives=True)
+        sk_res = sync_skills_from_github(force=False)
+        print("=== AegisBrain Cross-CLI Sync ===")
+        print(f"Detected CLIs:     {', '.join(cli_res.get('detected', [])) or 'none'}")
+        print(f"Synced Directives: {len(cli_res.get('synced_directives', []))}")
+        print(f"Synced Skills:     {len(sk_res.get('synced_skills', []))} ({sk_res.get('summary', 'ok')})")
+
+    elif args.command == "skills":
+        import json
+        from .skill_sync import check_upstream_skills_updates, format_skill_sync_report, sync_skills_from_github
+        if args.action == "update":
+            res = sync_skills_from_github(force=args.force)
+            print(json.dumps(res, indent=2) if args.json else format_skill_sync_report(res))
+        elif args.action == "check":
+            res = check_upstream_skills_updates(force=args.force)
+            print(json.dumps(res, indent=2) if args.json else format_skill_sync_report(res))
+        else:
+            print(json.dumps(check_upstream_skills_updates(force=False), indent=2) if args.json else format_skill_sync_report())
 
     elif args.command == "seed":
         seed_initial_knowledge()
@@ -864,10 +1018,10 @@ def main() -> None:
             print(f"Daemon:    {'RUNNING' if running else 'STOPPED'}")
 
     elif args.command == "caffeinate":
-        if args.state == "on":
+        if args.state in ("on", "enable"):
             ok, msg = enable_caffeinate(keep_display=args.display)
             print(f"[AegisBrain] {msg}")
-        elif args.state == "off":
+        elif args.state in ("off", "disable"):
             ok, msg = disable_caffeinate()
             print(f"[AegisBrain] {msg}")
         elif args.state == "sleep":
@@ -891,7 +1045,7 @@ def main() -> None:
         if args.action == "setup":
             run_remote_setup_wizard()
         elif args.action == "start":
-            start_remote_session()
+            start_remote_session(service=getattr(args, "service", None)) if "service" in start_remote_session.__code__.co_varnames else start_remote_session()
         elif args.action == "test":
             msg = args.message or "🟢 AegisBrain Remote Test Ping!"
             run_remote_test(msg)
@@ -1131,10 +1285,14 @@ def main() -> None:
             print(f"[{it['time_str']} {it['source'].upper()}] {it['text']}")
 
     elif args.command in ("snapshot", "snapshots"):
-        from .snapshot import create_snapshot, list_snapshots, format_snapshot_table
-        if getattr(args, "action", "list") == "create":
+        from .snapshot import create_snapshot, list_snapshots, format_snapshot_table, restore_snapshot
+        snap_action = getattr(args, "action", "list")
+        if snap_action == "create":
             res = create_snapshot(name=args.name, reason=args.reason)
             print(f"[AegisBrain] Snapshot created: {res['snapshot_id']} ({res['file_count']} files archived)")
+        elif snap_action == "restore":
+            ok, msg = restore_snapshot(getattr(args, "snapshot_id", None) or "latest")
+            print(f"[AegisBrain] {'[OK]' if ok else '[ERROR]'} {msg}")
         else:
             snaps = list_snapshots()
             limit = None if getattr(args, "all", False) else 25
@@ -1208,11 +1366,14 @@ def main() -> None:
         from .pipeline import QualityGatesPipeline
         target = args.target
         p = Path(target)
-        if p.exists() and p.is_file():
+        is_target_file = p.exists() and p.is_file()
+        if is_target_file:
             raw_text = p.read_text(encoding="utf-8", errors="replace")
         else:
             raw_text = target
         res = QualityGatesPipeline.run_pipeline(raw_text, run_sandbox=args.sandbox)
+        if getattr(args, "fix", False) and is_target_file and res.unslop_applied:
+            p.write_text(res.cleaned_code, encoding="utf-8")
         print(f"=== AegisBrain Quality Gates Certification ===")
         print(f"Passed:            {'YES' if res.passed else 'NO'}")
         print(f"Security Score:    {res.security_score}%")
@@ -1226,18 +1387,20 @@ def main() -> None:
 
     elif args.command == "dashboard":
         from .dashboard import format_dashboard_tui
+        dash_port = getattr(args, "port", DEFAULT_PORT) or DEFAULT_PORT
         if args.open:
-            if not is_daemon_running():
+            if not is_daemon_running(port=dash_port):
                 print("[AegisBrain] Daemon is not active. Auto-starting in background...")
-                start_daemon()
+                start_daemon(port=dash_port)
                 import time
                 for _ in range(15):
-                    if is_daemon_running():
+                    if is_daemon_running(port=dash_port):
                         break
                     time.sleep(0.2)
             import webbrowser
-            webbrowser.open("http://127.0.0.1:8765/dashboard")
-            print("[AegisBrain] Dashboard opened at http://127.0.0.1:8765/dashboard")
+            dash_url = f"http://127.0.0.1:{dash_port}/dashboard"
+            webbrowser.open(dash_url)
+            print(f"[AegisBrain] Dashboard opened at {dash_url}")
         else:
             print(format_dashboard_tui())
 
@@ -1837,6 +2000,57 @@ def main() -> None:
             if res.get("test_output"):
                 print(f"\n{res['test_output']}")
 
+    elif args.command in ("update", "upgrade"):
+        import json
+        from .updater import apply_update, check_for_updates, is_auto_update_enabled, set_auto_update
+
+        auto_opt = getattr(args, "auto", None)
+        if auto_opt is not None:
+            if auto_opt == "status":
+                print(f"[AegisBrain] Auto-update is currently {'ENABLED' if is_auto_update_enabled() else 'DISABLED'}.")
+            else:
+                enabled = set_auto_update(auto_opt == "on")
+                print(f"[AegisBrain] Auto-update {'ENABLED' if enabled else 'DISABLED'}.")
+            return
+
+        info = check_for_updates(force=True)
+        if getattr(args, "check", False):
+            if getattr(args, "json", False):
+                print(json.dumps(info, indent=2))
+            elif info.get("update_available"):
+                print(f"[AegisBrain] Update available: v{info['latest_version']} (installed: v{info['current_version']})")
+                print(f"  Release: {info.get('release_url')}")
+                print("  Run `aegis update` to upgrade from GitHub while preserving your local brain.db.")
+            else:
+                print(f"[AegisBrain] Up to date (v{info['current_version']}).")
+            return
+
+        if not getattr(args, "yes", False) and sys.stdin.isatty():
+            if info.get("update_available"):
+                resp = input(f"Update AegisBrain from v{info['current_version']} to v{info['latest_version']} via GitHub? [Y/n]: ").strip()
+            else:
+                resp = input(f"AegisBrain v{info['current_version']} appears up to date. Pull/re-sync from GitHub anyway? [y/N]: ").strip()
+                if not resp:
+                    resp = "n"
+            if resp.lower().startswith("n"):
+                print("[AegisBrain] Update cancelled.")
+                return
+
+        ok, msg = apply_update(cleanup_legacy_seed=True)
+        if getattr(args, "json", False):
+            print(json.dumps({"ok": ok, "message": msg, "info": info}, indent=2))
+        else:
+            print(f"[AegisBrain] {'[OK]' if ok else '[ERROR]'} {msg}")
+
+    elif args.command == "privacy":
+        from .hooks import purge_author_seed_data
+        action = getattr(args, "privacy_action", None) or "clean"
+        if action == "clean":
+            res = purge_author_seed_data()
+            print(
+                f"[AegisBrain] Privacy cleanup complete: removed {res['removed_prs']} legacy seeded PR(s), "
+                f"{res['removed_decisions']} legacy decision(s), and {res['removed_alerts']} legacy alert(s)."
+            )
 
     else:
         parser.print_help()
