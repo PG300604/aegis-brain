@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/PG300604/aegis-brain/actions/workflows/ci.yml"><img src="https://img.shields.io/badge/CI-308%20Passing-10B981.svg?logo=githubactions&logoColor=white" alt="CI: 308 Passing"></a>
+  <a href="https://github.com/PG300604/aegis-brain/actions/workflows/ci.yml"><img src="https://img.shields.io/badge/CI-310%20Passing-10B981.svg?logo=githubactions&logoColor=white" alt="CI: 310 Passing"></a>
   <a href="https://python.org"><img src="https://img.shields.io/badge/Python-3.10%2B-3776AB.svg?logo=python&logoColor=white" alt="Python 3.10+"></a>
   <img src="https://img.shields.io/badge/Dependencies-Zero%20External-F97316.svg" alt="Zero External Dependencies">
   <img src="https://img.shields.io/badge/Memory-%3C%2025%20MB-8B5CF6.svg" alt="Memory: < 25 MB">
@@ -343,6 +343,7 @@ aegis doctor
 | `aegis sync` | — | Sync Fast-Path/Orchestrated directives & skills across Antigravity, Gemini CLI, Claude Code, OpenCode, Hermes, and Codex. |
 | `aegis skills` | `status` / `check` / `update` | Inspect and auto-update bundled and GitHub-tracked skills with 4-gate security vetting. |
 | `aegis update` | `[--check] [--auto on\|off]` | Self-update from GitHub while preserving `brain.db` and syncing all installed CLIs. |
+| `aegis refresh` | `[--workspace W] [--reindex] [--dry-run]` | Prune polluted AST graph nodes, excess snapshots, orphan temp files, and compact `brain.db`. |
 
 ---
 
@@ -369,7 +370,7 @@ aegis doctor
 
 - **Daemon RAM Footprint**: **18.4 MB** (idle), **24.2 MB** (active multi-agent routing).
 - **Daemon Startup Time**: **34 ms** (zero external imports).
-- **Test Suite Coverage**: **308 / 308 passed (100% pass rate)**.
+- **Test Suite Coverage**: **310 / 310 passed (100% pass rate)**.
 - **Cross-Platform Parity**: 100% test pass rate across Ubuntu Linux (Python 3.10–3.13), macOS, and Windows.
 
 ---

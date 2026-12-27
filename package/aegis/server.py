@@ -316,6 +316,22 @@ class AegisRequestHandler(BaseHTTPRequestHandler):
             ok, msg = restore_snapshot(snap_id)
             self._send_json(200 if ok else 400, {"success": ok, "message": msg})
             return
+        elif path == "/api/refresh":
+            from .hygiene import refresh_and_prune_brain
+            try:
+                keep_snaps = max(3, int(body.get("keep_snapshots", 15)))
+            except (TypeError, ValueError):
+                self._send_json(400, {"error": "Invalid 'keep_snapshots' integer"})
+                return
+            ws_val = Path(body["workspace"]) if body.get("workspace") else None
+            rep = refresh_and_prune_brain(
+                workspace_path=ws_val,
+                keep_snapshots=keep_snaps,
+                reindex_workspace=bool(body.get("reindex", False)),
+                dry_run=bool(body.get("dry_run", False)),
+            )
+            self._send_json(200, rep)
+            return
         elif path == "/api/skills/recommend":
             query = body.get("query") or body.get("task") or body.get("prompt") or ""
             from .arsenal_optimizer import ArsenalOptimizer

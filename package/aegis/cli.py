@@ -122,6 +122,14 @@ def main() -> None:
     skills_parser.add_argument("--force", "-f", action="store_true", help="Force network check bypassing cache TTL")
     skills_parser.add_argument("--json", action="store_true", help="Output machine-readable JSON")
 
+    # refresh / gc / prune
+    ref_parser = subparsers.add_parser("refresh", aliases=["gc", "prune"], help="Prune stale AST graph nodes, excess snapshots, and redundant files while keeping essential data")
+    ref_parser.add_argument("--workspace", "-w", type=Path, default=None, help="Workspace path to prune missing files / re-index cleanly")
+    ref_parser.add_argument("--keep-snapshots", type=int, default=15, help="Number of newest restore snapshots to retain (default: 15)")
+    ref_parser.add_argument("--reindex", action="store_true", help="Re-index active workspace cleanly after pruning")
+    ref_parser.add_argument("--dry-run", action="store_true", help="Preview what would be cleaned without deleting")
+    ref_parser.add_argument("--json", action="store_true", help="Output machine-readable JSON")
+
     # seed
     subparsers.add_parser("seed", help="Seed privacy-safe baseline AegisBrain memories")
 
@@ -898,6 +906,17 @@ def main() -> None:
             print(json.dumps(res, indent=2) if args.json else format_skill_sync_report(res))
         else:
             print(json.dumps(check_upstream_skills_updates(force=False), indent=2) if args.json else format_skill_sync_report())
+
+    elif args.command in ("refresh", "gc", "prune"):
+        import json
+        from .hygiene import format_refresh_report, refresh_and_prune_brain
+        rep = refresh_and_prune_brain(
+            workspace_path=args.workspace,
+            keep_snapshots=args.keep_snapshots,
+            reindex_workspace=args.reindex,
+            dry_run=args.dry_run,
+        )
+        print(json.dumps(rep, indent=2) if args.json else format_refresh_report(rep))
 
     elif args.command == "seed":
         seed_initial_knowledge()

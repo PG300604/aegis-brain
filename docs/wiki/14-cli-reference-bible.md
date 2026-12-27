@@ -259,3 +259,7 @@ Checks and auto-updates bundled and GitHub-tracked skills from `PG300604/aegis-b
 ### `aegis update` (alias: `upgrade`)
 Checks GitHub (`PG300604/aegis-brain`) for newer releases, upgrades while preserving `~/.aegis-brain/brain.db`, re-syncs all installed CLIs, and purges legacy author seeds.
 - **Options**: `--check`, `--auto on|off|status`, `--yes`, `--json`
+
+### `aegis refresh` (aliases: `gc`, `prune`)
+Automatically and on-demand prunes polluted/deleted AST graph nodes, redundant history rows, excess old snapshots (retains newest 15), duplicate mistakes, orphan temp files, and compacts `brain.db` via `VACUUM`.
+- **Options**: `--workspace W`, `--keep-snapshots N`, `--reindex`, `--dry-run`, `--json`

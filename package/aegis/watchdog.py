@@ -382,6 +382,18 @@ class WatchdogRunner:
             except Exception:
                 pass
 
+            # Periodically auto-prune stale AST graph nodes, snapshots, and DB bloat (24h cooldown)
+            try:
+                from .hygiene import is_refresh_due, refresh_and_prune_brain
+                if (
+                    is_refresh_due()
+                    and not os.environ.get("PYTEST_CURRENT_TEST")
+                    and not os.environ.get("AEGIS_TEST_SANDBOX")
+                ):
+                    refresh_and_prune_brain(keep_snapshots=15, dry_run=False)
+            except Exception:
+                pass
+
             # Periodically auto-sync skills & check for AegisBrain GitHub updates
             try:
                 from .skill_sync import sync_skills_from_github

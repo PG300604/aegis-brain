@@ -53,7 +53,14 @@ def close_session(
         except Exception:
             pass
 
-    # 4. Compact and refresh ACTIVE_CONTEXT.md
+    # 4. Compact and refresh ACTIVE_CONTEXT.md + periodic hygiene when due
+    ctx = generate_active_context(ws)
+    try:
+        from .hygiene import is_refresh_due, refresh_and_prune_brain
+        if is_refresh_due() and not __import__("os").environ.get("PYTEST_CURRENT_TEST"):
+            refresh_and_prune_brain(workspace_path=ws, keep_snapshots=15, dry_run=False, vacuum=False)
+    except Exception:
+        pass
     ctx = generate_active_context(ws)
 
     return {

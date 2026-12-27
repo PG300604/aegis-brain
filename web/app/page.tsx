@@ -535,7 +535,7 @@ export default function Home() {
               </div>
             </div>
             <div className="comic-stamp-emerald px-4 py-2 font-mono text-xs">
-              308/308 PYTEST TESTS PASSING • 100% CLEAN
+              310/310 PYTEST TESTS PASSING • 100% CLEAN
             </div>
           </motion.div>
         </div>

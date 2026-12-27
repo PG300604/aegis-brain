@@ -167,7 +167,11 @@ def restore_snapshot(snapshot_id: str = "latest") -> Tuple[bool, str]:
     elif snapshot_id in ("latest", "", None):
         resolved_id = snaps[0]["snapshot_id"]
 
-    target_dir = root / resolved_id
+    resolved_str = str(resolved_id or "").strip()
+    if resolved_str in ("", ".", "..") or "/" in resolved_str or "\\" in resolved_str or ".." in resolved_str:
+        return False, f"Invalid snapshot ID '{snapshot_id}'."
+
+    target_dir = root / resolved_str
 
     if not target_dir.exists():
         # Check if user passed partial name or substring
